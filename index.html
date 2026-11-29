@@ -268,6 +268,13 @@
       color: #b91c1c !important;
       font-weight: 700;
     }
+    .cell-grade-error {
+      background-color: #fef2f2 !important;
+      color: #991b1b !important;
+      border: 2px dashed #dc2626 !important;
+      font-weight: 800 !important;
+      box-shadow: inset 0 0 4px rgba(220, 38, 38, 0.3) !important;
+    }
 
     /* تمييز الخلايا المرجعية أثناء كتابة المعادلة */
     .ref-highlight-0 { outline: 2px dashed #2563eb !important; outline-offset: -2px; background-color: rgba(37, 99, 235, 0.08) !important; }
@@ -410,6 +417,7 @@
   </div>
 
 
+
   <!-- الشريط العلوي للتطبيق (Header) -->
   <header class="no-print bg-excel-600 text-white px-3 py-1.5 flex items-center justify-between shadow-sm z-30">
     <div class="flex items-center gap-2.5">
@@ -446,6 +454,12 @@
         <i data-lucide="graduation-cap" class="w-4 h-4 text-emerald-300"></i>
         <span id="current-class-badge" class="truncate max-w-[130px] sm:max-w-[200px]">المواد والمستويات</span>
         <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-white/70"></i>
+      </button>
+
+      <!-- زر تدقيق ومنع أخطاء العلامات -->
+      <button onclick="runGradesAudit()" class="flex items-center gap-1.5 bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 hover:text-white active:scale-95 transition px-2.5 py-1.5 rounded-lg text-xs font-bold border border-amber-400/40 shadow-sm" title="تدقيق شامل للنقاط واكتشاف الأخطاء">
+        <i data-lucide="shield-check" class="w-4 h-4 text-amber-300"></i>
+        <span class="hidden sm:inline">تدقيق العلامات</span>
       </button>
 
       <button onclick="openModal('platform-modal')" class="flex items-center gap-1.5 bg-white/15 hover:bg-white/25 active:scale-95 transition px-2.5 py-1.5 rounded-lg text-xs font-medium border border-white/20" title="استيراد وتصدير قوائم فضاء الأساتذة / الرقمنة الجزائرية">
@@ -501,6 +515,7 @@
       </button>
     </div>
   </div>
+
 
   <!-- محتوى شريط الأدوات (Ribbon Content) -->
   <div class="no-print bg-white border-b border-slate-200 px-2.5 py-1.5 shadow-sm z-20 overflow-x-auto">
@@ -674,6 +689,11 @@
         <span>تخزين الملف في الهاتف</span>
       </button>
 
+      <button onclick="runGradesAudit()" class="flex items-center gap-1.5 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 px-2.5 py-1 rounded-md text-xs font-bold transition" title="تدقيق شامل وفحص أخطاء النقاط">
+        <i data-lucide="shield-check" class="w-3.5 h-3.5 text-amber-600"></i>
+        <span>تدقيق النقاط</span>
+      </button>
+
       <button onclick="exportToCSV()" class="flex items-center gap-1.5 bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 px-2.5 py-1 rounded-md text-xs font-medium transition">
         <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
         <span>تصدير CSV</span>
@@ -687,6 +707,7 @@
       </button>
     </div>
   </div>
+
 
   <!-- شريط الصيغة (Formula Bar) -->
   <div class="no-print bg-slate-50 border-b border-slate-300 px-2 py-1 flex items-center gap-1.5 z-20 overflow-x-auto no-scrollbar">
@@ -806,6 +827,7 @@
     </div>
   </div>
 
+
   <!-- شريط الحالة السفلي (Status Bar) -->
   <footer class="no-print bg-excel-700 text-white px-3 py-1 flex items-center justify-between text-[11px]">
     <div class="flex items-center gap-3">
@@ -853,6 +875,7 @@
       <div id="functions-list" class="p-3 overflow-y-auto space-y-2 flex-1"></div>
     </div>
   </div>
+
 
   <!-- 2. نافذة المسح بالكاميرا (Photo OCR Modal) -->
   <div id="ocr-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-2 sm:p-4">
@@ -971,6 +994,7 @@
     </div>
   </div>
 
+
   <!-- 3. نافذة الإملاء الصوتي (Voice Dictation Modal) -->
   <div id="voice-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-2 sm:p-4">
     <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
@@ -1067,6 +1091,7 @@
     </div>
   </div>
 
+
   <!-- 4. نافذة التثبيت على الهاتف وتحويله إلى APK (PWA Modal) -->
   <div id="pwa-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-3">
     <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden">
@@ -1118,6 +1143,7 @@
       </div>
     </div>
   </div>
+
 
   
 
@@ -1249,6 +1275,44 @@
     </div>
   </div>
 
+  <!-- نافذة تدقيق وفحص أخطاء النقاط (Grades Audit Modal) -->
+  <div id="audit-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+      <div class="p-4 bg-gradient-to-r from-amber-600 via-amber-700 to-amber-800 text-white flex items-center justify-between shadow-sm">
+        <div class="flex items-center gap-2.5">
+          <div class="p-2 bg-white/20 rounded-xl">
+            <i data-lucide="shield-check" class="w-5 h-5 text-amber-200"></i>
+          </div>
+          <div>
+            <h3 class="text-sm sm:text-base font-bold leading-none">تقرير تدقيق وفحص علامات القسم</h3>
+            <p class="text-[11px] text-amber-100 mt-1 font-normal" id="audit-class-name">تدقيق فوري للتحقق من سلامة النقاط (0 إلى 20) والخانات غير المرصودة</p>
+          </div>
+        </div>
+        <button onclick="closeModal('audit-modal')" class="p-1.5 hover:bg-white/20 rounded-lg text-white/80 hover:text-white transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-4 sm:p-5 overflow-y-auto space-y-4 text-xs text-slate-700">
+        <!-- ملخص التدقيق -->
+        <div id="audit-summary-box" class="p-3.5 rounded-xl border flex items-start gap-3">
+        </div>
+
+        <!-- قائمة الأخطاء والملاحظات إن وُجدت -->
+        <div id="audit-issues-container" class="space-y-2">
+        </div>
+      </div>
+
+      <div class="p-3 bg-slate-50 border-t border-slate-200 flex justify-between items-center">
+        <span class="text-[11px] text-slate-500 font-medium">نظام التدقيق التربوي المعتمد بالمنظومة الجزائرية</span>
+        <button onclick="closeModal('audit-modal')" class="px-4 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-lg text-xs font-semibold transition">
+          إغلاق
+        </button>
+      </div>
+    </div>
+  </div>
+
+
   <!-- 5. نافذة إعداد مفتاح Gemini API -->
   <div id="api-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-3">
     <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
@@ -1271,6 +1335,7 @@
       </div>
     </div>
   </div>
+
 
   <!-- 6. نافذة التكامل مع منصة الرقمنة الجزائرية (فضاء الأساتذة) -->
   <div id="platform-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-3">
@@ -1351,6 +1416,7 @@
       </div>
     </div>
   </div>
+
 
   <!-- إشعار Toast عائم (بديل alert) -->
   <div id="toast-container" class="fixed bottom-12 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 pointer-events-none"></div>
@@ -2400,10 +2466,12 @@
 
           let condClass = '';
           const headerText = String(sheet.cells[`0:${c}`]?.raw || '');
-          const isGradeCol = r > 0 && typeof val === 'number' && val >= 0 && val <= 20 &&
-            !headerText.includes('رقم') && !headerText.includes('العدد');
+          const isTargetGradeCol = r > 0 && isGradeColumnHeader(headerText);
+          const isGradeError = isTargetGradeCol && typeof val === 'number' && (val < 0 || val > 20);
 
-          if (sheet.conditionalFormatting && isGradeCol) {
+          if (isGradeError) {
+            condClass = 'cell-grade-error';
+          } else if (sheet.conditionalFormatting && isTargetGradeCol && typeof val === 'number') {
             if (val >= 15) condClass = 'grade-excellent';
             else if (val >= 10) condClass = 'grade-pass';
             else condClass = 'grade-fail';
@@ -2427,6 +2495,7 @@
             data-row="${r}"
             data-col="${c}"
             style="${inlineStyles}"
+            title="${isGradeError ? `تنبيه: علامة غير نظامية (${val})! يجب أن تكون بين 0 و 20` : ''}"
             class="excel-cell ${isActive ? 'cell-active' : ''} ${isInRange && !isActive ? 'cell-in-range' : ''} ${condClass} ${refColor}"
             onmousedown="handleCellMouseDown(event, ${r}, ${c})"
             onmouseenter="handleCellMouseEnter(${r}, ${c})"
@@ -2662,6 +2731,25 @@
       return /^-?\d+(?:\.\d+)?$/.test(normalized);
     }
 
+    function isGradeColumnHeader(headerText) {
+      if (!headerText) return false;
+      const norm = normalizeArabicText(String(headerText).trim());
+      const nonGradeKeywords = [
+        'الرقم', 'رقم', 'العدد', 'عدد', 'اللقب', 'لقب', 'الاسم', 'اسم',
+        'التقدير', 'تقدير', 'الملاحظات', 'ملاحظات', 'الملاحظه', 'ملاحظه',
+        'القرار', 'قرار', 'الفوج', 'فوج', 'القسم', 'قسم'
+      ];
+      if (nonGradeKeywords.some(kw => norm === normalizeArabicText(kw) || norm.startsWith(normalizeArabicText(kw) + ' '))) {
+        return false;
+      }
+      return true;
+    }
+
+    function isAcceptableSpecialGradeStatus(s) {
+      const norm = normalizeArabicText(String(s).trim());
+      return ['غ', 'غياب', 'غايب', 'غائب', 'معفى', 'م', 'dispense', 'abs', 'absent'].includes(norm);
+    }
+
     function setCellRawValue(row, col, rawVal) {
       const sheet = getActiveSheet();
       const key = `${row}:${col}`;
@@ -2670,11 +2758,36 @@
         renderGrid();
         return true;
       }
-      if (isNumericCellTarget(sheet, row, col) && !isValidNumericInput(rawVal)) {
+
+      const headerText = String(sheet.cells[`0:${col}`]?.raw || '');
+      const isGradeCol = row > 0 && isGradeColumnHeader(headerText);
+      const strVal = String(rawVal ?? '').trim();
+
+      // التحقق الصارم من علامات التلاميذ ومنع الأخطاء (0 إلى 20)
+      if (isGradeCol && strVal !== '' && !strVal.startsWith('=')) {
+        if (isAcceptableSpecialGradeStatus(strVal)) {
+          // رمز غياب أو إعفاء معتمد ومقبول
+        } else if (isValidNumericInput(strVal)) {
+          const norm = strVal.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(',', '.');
+          const num = parseFloat(norm);
+          if (!isNaN(num) && (num < 0 || num > 20)) {
+            renderGrid();
+            if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
+            showToast(`⚠️ خطأ في العلامة (${strVal}): يجب أن تكون النقاط محصورة بين 0 و 20 فقط!`, 'error');
+            return false;
+          }
+        } else {
+          renderGrid();
+          if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
+          showToast('مرفوض: خانة العلامات تقبل أرقاماً بين (0 و 20) أو رمز الغياب (غ) فقط', 'error');
+          return false;
+        }
+      } else if (isNumericCellTarget(sheet, row, col) && !isValidNumericInput(rawVal)) {
         renderGrid();
         showToast('مرفوض: هذه الخانة مخصصة للأرقام فقط ولا تقبل الكتابة النصية', 'error');
         return false;
       }
+
       pushUndoState();
       if (!sheet.cells[key]) sheet.cells[key] = {};
       sheet.cells[key].raw = rawVal;
@@ -4165,7 +4278,8 @@
         for (let r = 1; r <= lastRow; r++) {
           const stName = String(evaluateCell(sheet, r, 1));
           if (arabicNameSimilarity(stName, entry.matchedStudentName) > 0.7) {
-            if (isNumericCellTarget(sheet, r, targetCol) && !isValidNumericInput(entry.grade)) {
+            const num = parseFloat(String(entry.grade).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(',', '.'));
+            if (!isValidNumericInput(entry.grade) || (!isNaN(num) && (num < 0 || num > 20))) {
               rejected++;
               break;
             }
@@ -4181,7 +4295,7 @@
       renderAll();
       closeVoiceModal();
       if (rejected > 0) {
-        showToast(`تم إدراج ${applied} نقطة ورُفضت ${rejected} قيمة غير رقمية`, 'error');
+        showToast(`تم إدراج ${applied} نقطة، ورُفضت ${rejected} قيمة خاطئة (تتجاوز 20 أو غير عددية)`, 'error');
       } else {
         showToast(`تم إدراج ${applied} نقطة صوتية في الجدول بنجاح`);
       }
@@ -4746,6 +4860,184 @@
         renderClassesModalList();
         showToast(`تم حذف قسم "${name}"`);
       }
+    }
+
+    /*************************************************************************
+     * 13.5 نظام التدقيق ومنع الأخطاء في العلامات (Grades Audit System)
+     *************************************************************************/
+    function runGradesAudit() {
+      const sheet = getActiveSheet();
+      const lastRow = findLastStudentRow(sheet);
+      if (lastRow < 1) {
+        showToast('لا توجد بيانات تلاميذ في هذا القسم لتدقيقها', 'error');
+        return;
+      }
+
+      const issues = [];
+      let totalCheckedGrades = 0;
+      let validGradesCount = 0;
+      let specialStatusCount = 0;
+
+      const gradeCols = [];
+      for (let c = 0; c < sheet.cols; c++) {
+        const header = String(sheet.cells[`0:${c}`]?.raw || '').trim();
+        if (isGradeColumnHeader(header)) {
+          gradeCols.push({ col: c, header: header || `العمود ${colIndexToLetter(c)}` });
+        }
+      }
+
+      if (gradeCols.length === 0) {
+        showToast('لم يتم العثور على أعمدة مخصصة للنقاط في هذا الجدول', 'error');
+        return;
+      }
+
+      for (let r = 1; r <= lastRow; r++) {
+        const studentName = String(sheet.cells[`${r}:1`]?.raw || `تلميذ سطر ${r}`).trim();
+
+        gradeCols.forEach(colObj => {
+          totalCheckedGrades++;
+          const c = colObj.col;
+          const key = `${r}:${c}`;
+          const raw = sheet.cells[key]?.raw;
+          const evaluated = evaluateCell(sheet, r, c);
+
+          if (raw === undefined || raw === null || String(raw).trim() === '') {
+            issues.push({
+              row: r,
+              col: c,
+              student: studentName,
+              header: colObj.header,
+              type: 'empty',
+              message: 'نقطة فارغة لم تُرصد بعد',
+              value: '-'
+            });
+          } else if (typeof evaluated === 'number') {
+            if (evaluated < 0 || evaluated > 20) {
+              issues.push({
+                row: r,
+                col: c,
+                student: studentName,
+                header: colObj.header,
+                type: 'out_of_bounds',
+                message: `علامة غير نظامية (${evaluated})! تتجاوز الحد المسموح (0 إلى 20)`,
+                value: evaluated
+              });
+            } else {
+              validGradesCount++;
+            }
+          } else {
+            const normText = normalizeArabicText(String(raw).trim());
+            if (['غ', 'غياب', 'غايب', 'غائب', 'معفى', 'م', 'dispense', 'abs'].includes(normText)) {
+              specialStatusCount++;
+            } else if (!String(raw).startsWith('=')) {
+              issues.push({
+                row: r,
+                col: c,
+                student: studentName,
+                header: colObj.header,
+                type: 'invalid_text',
+                message: `قيمة غير عددية (${raw}) في خانة مخصصة للنقاط`,
+                value: raw
+              });
+            }
+          }
+        });
+      }
+
+      const classNameEl = document.getElementById('audit-class-name');
+      if (classNameEl) classNameEl.textContent = `تدقيق قسم: ${sheet.name} (${lastRow} تلميذ)`;
+
+      const summaryBox = document.getElementById('audit-summary-box');
+      const issuesContainer = document.getElementById('audit-issues-container');
+
+      if (issues.length === 0) {
+        summaryBox.className = 'p-4 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-900 flex items-start gap-3';
+        summaryBox.innerHTML = `
+          <div class="p-2 bg-emerald-600 text-white rounded-lg shrink-0 mt-0.5 shadow-sm">
+            <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <h4 class="font-bold text-sm">ممتاز! جميع العلامات نظامية وسليمة 100%</h4>
+            <p class="text-xs text-emerald-800 mt-1 leading-relaxed">
+              تم فحص <strong>${totalCheckedGrades}</strong> خانة علامات بنجاح. لا توجد أي علامة تتجاوز 20 ولا توجد أي خانات فارغة غير مرصودة.
+              ${specialStatusCount > 0 ? `(تم تسجيل ${specialStatusCount} حالة غياب/إعفاء).` : ''}
+            </p>
+          </div>
+        `;
+        issuesContainer.innerHTML = '';
+      } else {
+        const errorCount = issues.filter(i => i.type === 'out_of_bounds' || i.type === 'invalid_text').length;
+        const emptyCount = issues.filter(i => i.type === 'empty').length;
+
+        summaryBox.className = `p-4 rounded-xl border ${errorCount > 0 ? 'border-red-200 bg-red-50 text-red-950' : 'border-amber-200 bg-amber-50 text-amber-950'} flex items-start gap-3`;
+        summaryBox.innerHTML = `
+          <div class="p-2 ${errorCount > 0 ? 'bg-red-600' : 'bg-amber-600'} text-white rounded-lg shrink-0 mt-0.5 shadow-sm">
+            <i data-lucide="${errorCount > 0 ? 'alert-triangle' : 'info'}" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <h4 class="font-bold text-sm">تم العثور على ${issues.length} ملاحظة تحتاج مراجعتك</h4>
+            <p class="text-xs mt-1 leading-relaxed">
+              ${errorCount > 0 ? `<span class="text-red-700 font-bold">❌ ${errorCount} علامة غير صحيحة (تتجاوز 20 أو نص غير صالح). </span>` : ''}
+              ${emptyCount > 0 ? `<span class="text-amber-800 font-medium">⚠️ ${emptyCount} علامة فارغة لم تُرصد بعد.</span>` : ''}
+            </p>
+          </div>
+        `;
+
+        let listHtml = `
+          <div class="border border-slate-200 rounded-xl overflow-hidden bg-white shadow-sm max-h-72 overflow-y-auto">
+            <table class="w-full text-right border-collapse text-xs">
+              <thead class="bg-slate-100 text-slate-700 font-bold border-b sticky top-0">
+                <tr>
+                  <th class="p-2.5">التلميذ</th>
+                  <th class="p-2.5">العمود</th>
+                  <th class="p-2.5">القيمة</th>
+                  <th class="p-2.5">الملاحظة</th>
+                  <th class="p-2.5 text-center">إجراء</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+        `;
+
+        issues.forEach(iss => {
+          const isErr = iss.type === 'out_of_bounds' || iss.type === 'invalid_text';
+          listHtml += `
+            <tr class="hover:bg-slate-50 transition">
+              <td class="p-2.5 font-bold text-slate-800 truncate max-w-[120px]">${escapeHtml(iss.student)}</td>
+              <td class="p-2.5 text-slate-600">${escapeHtml(iss.header)}</td>
+              <td class="p-2.5 font-code font-bold ${isErr ? 'text-red-600 bg-red-50 rounded' : 'text-slate-400'}">${escapeHtml(String(iss.value))}</td>
+              <td class="p-2.5 text-xs ${isErr ? 'text-red-700 font-semibold' : 'text-amber-700'}">${escapeHtml(iss.message)}</td>
+              <td class="p-2.5 text-center">
+                <button onclick="jumpToCellForFix(${iss.row}, ${iss.col})" class="px-2.5 py-1 bg-excel-600 hover:bg-excel-700 text-white rounded-md text-[11px] font-bold shadow-sm transition flex items-center justify-center gap-1 mx-auto">
+                  <span>تصحيح</span>
+                </button>
+              </td>
+            </tr>
+          `;
+        });
+
+        listHtml += `
+              </tbody>
+            </table>
+          </div>
+        `;
+        issuesContainer.innerHTML = listHtml;
+      }
+
+      openModal('audit-modal');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function jumpToCellForFix(r, c) {
+      closeModal('audit-modal');
+      selection = { startRow: r, startCol: c, endRow: r, endCol: c };
+      renderGrid();
+      const td = document.querySelector(`td[data-row="${r}"][data-col="${c}"]`);
+      if (td) {
+        td.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+      }
+      setTimeout(() => {
+        startCellEdit(r, c);
+      }, 250);
     }
 
     function renderAll() { updateQuickClassSelect(); 
