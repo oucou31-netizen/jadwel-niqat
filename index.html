@@ -466,9 +466,9 @@
         <span class="hidden sm:inline">إملاء صوتي</span>
       </button>
 
-      <button onclick="exportToExcelXLSX()" class="flex items-center gap-1.5 bg-emerald-950/50 hover:bg-emerald-950/75 active:scale-95 transition px-2.5 py-1.5 rounded-lg text-xs font-medium border border-emerald-300/30" title="تصدير ملف Excel حقيقي">
+      <button onclick="exportToExcelXLSX()" class="flex items-center gap-1.5 bg-emerald-950/65 hover:bg-emerald-950/85 active:scale-95 transition px-2.5 py-1.5 rounded-lg text-xs font-bold border border-emerald-300/40 text-emerald-100 shadow-sm" title="تخزين في الهاتف كملف إكسل (.xlsx)">
         <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-300"></i>
-        <span class="hidden md:inline">تصدير Excel</span>
+        <span>تخزين كـ Excel</span>
       </button>
 
       <button onclick="openModal('api-modal')" class="flex items-center gap-1 bg-white/15 hover:bg-white/25 active:scale-95 transition px-2 py-1.5 rounded-lg text-xs font-medium border border-white/20" title="إعداد مفتاح الذكاء الاصطناعي (Gemini API)">
@@ -1173,6 +1173,19 @@
             <span>تصدير نسخة احتياطية آمنة:</span>
           </h4>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <!-- تخزين في الهاتف كملف Excel -->
+            <button onclick="exportToExcelXLSX()" class="p-3 bg-emerald-50/80 border-2 border-excel-600 hover:bg-emerald-100/80 rounded-xl flex items-center gap-3 transition text-right group shadow-sm col-span-1 sm:col-span-2">
+              <div class="p-2.5 bg-excel-600 text-white rounded-lg group-hover:scale-105 transition shrink-0 shadow">
+                <i data-lucide="file-spreadsheet" class="w-5 h-5"></i>
+              </div>
+              <div class="flex-1">
+                <strong class="text-xs text-excel-950 font-bold flex items-center gap-2">
+                  <span>تخزين في الهاتف كملف إكسل (.xlsx)</span>
+                  <span class="bg-excel-600 text-white text-[10px] px-2 py-0.5 rounded-md font-semibold">موصى به</span>
+                </strong>
+                <span class="text-[11px] text-excel-800 block mt-0.5 leading-snug">حفظ نسخة إكسال كاملة بجميع الأقسام والمعادلات في مجلد التنزيلات بهاتفك لفتحها والتعديل عليها بدون إنترنت</span>
+              </div>
+            </button>
             <!-- تحميل نسخة محلية -->
             <button onclick="downloadBackupFile()" class="p-3 bg-white border border-slate-300 hover:border-excel-600 hover:bg-emerald-50/50 rounded-xl flex items-center gap-2.5 transition text-right group shadow-sm">
               <div class="p-2 bg-excel-100 text-excel-700 rounded-lg group-hover:scale-105 transition shrink-0">
@@ -4490,7 +4503,7 @@
 
       const fileName = `جدول_النقاط_${new Date().toISOString().slice(0, 10)}.xlsx`;
       XLSX.writeFile(wb, fileName);
-      showToast('تم تصدير ملف Excel (.xlsx) بالمعادلات والاتجاه العربي بنجاح');
+      showToast('تم تخزين ملف Excel بنجاح في جهازك (مجلد التنزيلات Downloads) 📁', 'success');
     }
 
     function exportToCSV() {
