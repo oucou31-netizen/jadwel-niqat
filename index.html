@@ -6,12 +6,12 @@
   <meta name="theme-color" content="#107c41" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="جدول النقاط" />
+  <meta name="apple-mobile-web-app-title" content="دفتر التنقيط" />
   <meta name="description" content="تطبيق إكسال احترافي للأساتذة لإدارة قوائم التلاميذ وحساب النقاط والمعدلات مع المسح بالكاميرا والإملاء الصوتي" />
   <link rel="icon" type="image/png" href="./icon-192.png" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
   <link rel="manifest" href="./manifest.json" />
-  <title>جدول النقاط | الأستاذة أم عثمان</title>
+  <title>دفتر التنقيط الرقمي للأستاذ</title>
 
   <!-- خطوط IBM Plex Sans Arabic و IBM Plex Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -330,10 +330,10 @@
       <!-- ترويسة الشاشة -->
       <div class="bg-gradient-to-r from-excel-800 via-excel-600 to-emerald-700 text-white p-5 text-center relative shadow-sm">
         <div class="w-16 h-16 mx-auto rounded-2xl bg-white/20 p-1 border-2 border-white/40 shadow-lg flex items-center justify-center overflow-hidden mb-2.5">
-          <img src="./icon-192.png" alt="شعار الأستاذة أم عثمان" class="w-full h-full object-cover rounded-xl" />
+          <img src="./icon-192.png" alt="شعار دفتر التنقيط الرقمي" class="w-full h-full object-cover rounded-xl" />
         </div>
-        <h2 class="text-xl font-bold tracking-tight">جدول النقاط | الأستاذة أم عثمان</h2>
-        <p class="text-xs text-emerald-100 mt-1 font-medium">برنامج إكسال المساعد للأساتذة والمعلمين</p>
+        <h2 class="text-xl font-bold tracking-tight">دفتر التنقيط الرقمي للأستاذ</h2>
+        <p class="text-xs text-emerald-100 mt-1 font-medium">المساعد الذكي للأستاذ في رصد العلامات وحساب المعدلات</p>
       </div>
 
       <!-- محتوى التنبيه وإخلاء المسؤولية -->
@@ -422,11 +422,11 @@
   <header class="no-print bg-excel-600 text-white px-3 py-1.5 flex items-center justify-between shadow-sm z-30">
     <div class="flex items-center gap-2.5">
       <div class="w-8 h-8 rounded-lg overflow-hidden bg-white/20 border border-white/30 shadow-inner flex items-center justify-center shrink-0">
-        <img src="./icon-192.png" alt="لوغو الأستاذة أم عثمان" class="w-full h-full object-cover" />
+        <img src="./icon-192.png" alt="شعار دفتر التنقيط الرقمي" class="w-full h-full object-cover" />
       </div>
       <div>
         <div class="flex items-center gap-2">
-          <h1 class="font-bold text-sm sm:text-base tracking-tight leading-none">جدول النقاط</h1>
+          <h1 class="font-bold text-sm sm:text-base tracking-tight leading-none">دفتر التنقيط الرقمي</h1>
         </div>
         <p id="save-status" class="text-[11px] text-emerald-100/90 mt-0.5 flex items-center gap-1">
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-300 inline-block"></span>
@@ -2173,6 +2173,7 @@
         if (val === '' || val === null || val === undefined) return '0';
         if (typeof val === 'number') return String(val);
         if (typeof val === 'boolean') return val ? 'true' : 'false';
+        if (val === 'غ' || val === 'غائب' || val === 'غياب' || val === 'معفى') return '0';
         return `"${String(val).replace(/"/g, '\\"')}"`;
       });
 
@@ -3059,6 +3060,7 @@
         else newCells[key] = sheet.cells[key];
       });
       sheet.cells = newCells;
+      sheet.rows = Math.max(2, sheet.rows - 1);
       adjustFormulasOnStructureChange(sheet, 'row', targetR, -1);
       saveWorkbook();
       renderAll();
