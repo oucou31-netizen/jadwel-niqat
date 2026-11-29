@@ -40,6 +40,13 @@ jobs:
           mkdir -p android/app/src/main/res/values
           mkdir -p android/app/src/main/assets/www
 
+          # 0. gradle.properties
+          cat << 'EOF' > android/gradle.properties
+          android.useAndroidX=true
+          android.nonTransitiveRClass=true
+          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+          EOF
+
           # 1. settings.gradle
           cat << 'EOF' > android/settings.gradle
           pluginManagement {
