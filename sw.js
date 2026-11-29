@@ -1,8 +1,14 @@
-const CACHE_NAME = 'jadwel-niqat-v24';
+const CACHE_NAME = 'jadwel-niqat-v25';
 const PRECACHE_URLS = [
   './',
   './index.html',
   './manifest.json',
+  './app-logo.png?v=25',
+  './app-logo-192.png?v=25',
+  './app-logo-512.png?v=25',
+  './app-logo.png',
+  './app-logo-192.png',
+  './app-logo-512.png',
   './icon-192.png',
   './icon-512.png'
 ];
@@ -27,13 +33,13 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-// Network-first for navigation/documents so updates appear immediately
+// Network-first for navigation/documents and images so updates appear immediately
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
   if (url.hostname.includes('generativelanguage.googleapis.com')) return;
 
-  if (event.request.mode === 'navigate' || event.request.destination === 'document') {
+  if (event.request.mode === 'navigate' || event.request.destination === 'document' || event.request.destination === 'image') {
     event.respondWith(
       fetch(event.request)
         .then((res) => {
@@ -43,7 +49,7 @@ self.addEventListener('fetch', (event) => {
           }
           return res;
         })
-        .catch(() => caches.match('./index.html'))
+        .catch(() => caches.match(event.request).then(cached => cached || (event.request.destination === 'document' ? caches.match('./index.html') : null)))
     );
     return;
   }
