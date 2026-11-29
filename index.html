@@ -720,9 +720,9 @@
     </div>
 
     <!-- زر إملاء الخلية السريع -->
-    <button onclick="dictateSingleCell()" id="btn-dictate-cell" class="flex items-center gap-1 px-2.5 py-1 rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-medium transition" title="إملاء صوتي سريع للخلية المحددة">
+    <button onclick="toggleCellDictation()" id="btn-dictate-cell" class="flex items-center gap-1 px-2.5 py-1 rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-medium transition" title="إملاء صوتي مستمر للعلامات (بالدارجة والفصحى)">
       <i data-lucide="mic" class="w-3.5 h-3.5"></i>
-      <span class="hidden sm:inline">إملاء الخلية</span>
+      <span class="hidden sm:inline" id="btn-dictate-cell-label">إملاء صوتي مستمر</span>
     </button>
   </div>
 
@@ -999,9 +999,9 @@
           <div class="flex items-center gap-2">
             <label class="text-xs font-semibold text-slate-700">اللهجة:</label>
             <select id="voice-dialect" class="text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white font-medium">
-              <option value="ar-SA" selected>العربية الفصحى (الأكثر توافقاً)</option>
+              <option value="ar-DZ" selected>الجزائرية (ar-DZ) - موصى بها للدارجة</option>
+              <option value="ar-SA">العربية الفصحى (ar-SA)</option>
               <option value="ar-EG">المصرية (ar-EG)</option>
-              <option value="ar-DZ">الجزائرية (ar-DZ)</option>
               <option value="ar-MA">المغربية (ar-MA)</option>
               <option value="ar-TN">التونسية (ar-TN)</option>
             </select>
@@ -1029,10 +1029,12 @@
         <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-3 text-xs text-indigo-900 flex items-start gap-2 mb-2">
           <i data-lucide="info" class="w-4 h-4 text-indigo-600 shrink-0 mt-0.5"></i>
           <div class="space-y-1">
-            <p class="font-bold">نصائح للإملاء الصوتي:</p>
+            <p class="font-bold">توسيع الإملاء الصوتي الذكي (يدعم الدارجة الجزائرية والفصحى والأرقام المنطوقة):</p>
             <ul class="list-disc list-inside space-y-0.5 text-indigo-800">
-              <li>اضغط «ابدأ التسجيل الصوتي» وانطق: <strong>«اسم التلميذ النقطة»</strong> (مثال: «أحمد بن علي 16 ونصف»).</li>
-              <li><strong>طريقة بديلة فورية على الهاتف:</strong> اضغط داخل مربع النص أدناه واستخدم أيقونة الميكروفون 🎙️ الموجودة في لوحة مفاتيح هاتفك (Gboard) للإملاء المباشر.</li>
+              <li><strong>الأرقام بالدارجة:</strong> زيرو، واحد، زوج، تلاتة، ربعة، خمسة، ستة، سبعة، تمانية، تسعة، عشرة، حداش، طناش، تلطاش، ربعطاش، خمسطاش، سطاش، سبعطاش، تمنطاش، تسعطاش، عشرين.</li>
+              <li><strong>الكسور والأجزاء:</strong> «ونص» (+0.5)، «وربع» (+0.25)، «غير ربع» أو «إلا ربع» (-0.25 مثل طناش غير ربع = 11.75)، «وخمسة وسبعين»، «وخمسة وعشرين»، «فاصل 5».</li>
+              <li><strong>الغياب والإعفاء:</strong> «غايب» أو «غياب» أو «ما جاش» (غ)، و«معفى» أو «إعفاء».</li>
+              <li><strong>طريقة الإملاء:</strong> انطق اسم التلميذ متبوعاً بالنقطة، مثال: «محمد بن علي طناش ونص، أمينة بلقاسم خمسطاش وربع، كريم غايب».</li>
             </ul>
           </div>
         </div>
@@ -3745,56 +3747,95 @@
         .trim();
     }
 
+    const algerianSpokenNumbers = {
+      'صفر': 0, 'زيرو': 0, 'والو': 0, 'واحد': 1, 'واحده': 1, 'وحده': 1,
+      'اثنان': 2, 'اثنين': 2, 'زوج': 2, 'جوج': 2, 'زوز': 2,
+      'ثلاثه': 3, 'ثلاث': 3, 'تلاته': 3, 'تلات': 3,
+      'اربعه': 4, 'اربع': 4, 'ربعه': 4,
+      'خمسه': 5, 'خمس': 5,
+      'سته': 6, 'ست': 6,
+      'سبعه': 7, 'سبع': 7,
+      'ثمانيه': 8, 'ثمان': 8, 'تمنيه': 8, 'تمانيه': 8, 'تمن': 8, 'تمان': 8,
+      'تسعه': 9, 'تسع': 9,
+      'عشره': 10, 'عشر': 10,
+      'احد عشر': 11, 'احداش': 11, 'حداش': 11,
+      'اثنا عشر': 12, 'اثني عشر': 12, 'اثناش': 12, 'طناش': 12, 'ثناش': 12,
+      'ثلاثه عشر': 13, 'تلاته عشر': 13, 'تلطاش': 13, 'تلتاش': 13, 'تلاتطاش': 13,
+      'اربعه عشر': 14, 'اربعطاش': 14, 'ربعطاش': 14,
+      'خمسه عشر': 15, 'خمسطاش': 15,
+      'سته عشر': 16, 'ستاش': 16, 'سطاش': 16,
+      'سبعه عشر': 17, 'سبعطاش': 17,
+      'ثمانيه عشر': 18, 'تمنطاش': 18, 'ثمنطاش': 18,
+      'تسعه عشر': 19, 'تسعطاش': 19,
+      'عشرون': 20, 'عشرين': 20
+    };
+
     function parseSpokenGradeOnly(text) {
       let t = cleanSpokenPunctuation(text);
       if (!t) return '';
-      if (t === 'غ' || t === 'غائب' || t === 'غايبه') return 'غ';
 
-      // إزالة "على 20" إن نُطقت مثل "15 على 20"
-      t = t.replace(/\s+علي\s+20$/i, '').trim();
+      // غياب أو إعفاء بالدارجة والفصحى
+      if (/^(?:غ|غايب|غايبه|غائب|غائبه|غياب|ما\s+جاش|ما\s+حضرش|غير\s+حاضر|absent)$/i.test(t)) return 'غ';
+      if (/^(?:معفى|معفي|معفاه|معفاة|اعفاء|إعفاء|dispense)$/i.test(t)) return 'معفى';
 
-      const ones = {
-        'صفر': 0, 'زيرو': 0, 'واحد': 1, 'واحده': 1, 'اثنان': 2, 'اثنين': 2, 'زوج': 2, 'جوج': 2,
-        'ثلاثه': 3, 'ثلاث': 3, 'تلاته': 3, 'اربعه': 4, 'اربع': 4, 'ربعه': 4,
-        'خمسه': 5, 'خمس': 5, 'سته': 6, 'ست': 6, 'سبعه': 7, 'سبع': 7,
-        'ثمانيه': 8, 'ثمان': 8, 'تمنيه': 8, 'تسعه': 9, 'تسع': 9,
-        'عشره': 10, 'عشر': 10,
-        'احد عشر': 11, 'احداش': 11, 'حداش': 11,
-        'اثنا عشر': 12, 'اثني عشر': 12, 'طناش': 12,
-        'ثلاثه عشر': 13, 'تلطاش': 13, 'تلتاش': 13,
-        'اربعه عشر': 14, 'اربعطاش': 14, 'ربعطاش': 14,
-        'خمسه عشر': 15, 'خمسطاش': 15,
-        'سته عشر': 16, 'ستاش': 16, 'سطاش': 16,
-        'سبعه عشر': 17, 'سبعطاش': 17,
-        'ثمانيه عشر': 18, 'تمنطاش': 18,
-        'تسعه عشر': 19, 'تسعطاش': 19,
-        'عشرون': 20, 'عشرين': 20
-      };
+      // إزالة "على 20" أو "من 20" أو "على عشرين" أو "من عشرين"
+      t = t.replace(/\s+(?:علي|من)\s+(?:20|عشرين)$/i, '').trim();
+
+      // إزالة كلمات الحشو في البداية (جاب، جابت، دا، دات، عنده، عندها، نقطة، علامة)
+      t = t.replace(/^(?:جاب|جابت|دا|دات|عنده|عندها|نقطه|علامه|اخذ|اخذت|حصل علي)\s+/i, '').trim();
+
+      // فحص الحالات الخاصة للكسور المستقلة فقط: "نص" -> 0.5, "ربع" -> 0.25
+      if (/^(?:نصف|نص)$/.test(t)) return '0.5';
+      if (/^ربع$/.test(t)) return '0.25';
+      if (/^(?:ثلاثه\s*ارباع|ثلاث\s*ارباع)$/.test(t)) return '0.75';
 
       const lookupWord = (w) => {
         const clean = w.trim();
         if (/^\d+$/.test(clean)) return parseInt(clean, 10);
-        return ones[clean] !== undefined ? ones[clean] : null;
+        return algerianSpokenNumbers[clean] !== undefined ? algerianSpokenNumbers[clean] : null;
       };
 
-      // دعم "14 فاصل 5" أو "14 فاصلة 25" أو "خمسة فاصل خمسة"
-      const decWordMatch = t.match(/^(.*?)\s+(?:فاصل|فاصله|نقطه)\s+(.*)$/);
+      // 1. صيغة فاصل مع كلمات أو أرقام: e.g. "14 فاصل 5", "خمسطاش فاصل خمسه وعشرين"
+      const decWordMatch = t.match(/^(.*?)\s+(?:فاصل|فاصله|فاصيله|نقطه|virgule)\s+(.*)$/i);
       if (decWordMatch) {
-        const intPart = lookupWord(decWordMatch[1]) ?? parseFloat(decWordMatch[1]);
-        const fracStr = decWordMatch[2].trim();
-        const fracPart = lookupWord(fracStr);
-        if (!isNaN(intPart) && fracPart !== null) {
-          return String(parseFloat(`${intPart}.${fracPart}`));
+        let intStr = decWordMatch[1].trim();
+        let fracStr = decWordMatch[2].trim();
+
+        let intPart = lookupWord(intStr);
+        if (intPart === null) {
+          const m = intStr.match(/\d+/);
+          if (m) intPart = parseInt(m[0], 10);
+        }
+
+        if (intPart !== null) {
+          let fracVal = null;
+          if (/^(?:خمسه\s*و\s*عشرين|25)$/.test(fracStr)) fracVal = 0.25;
+          else if (/^(?:خمسه\s*و\s*سبعين|75)$/.test(fracStr)) fracVal = 0.75;
+          else if (/^(?:خمسين|50|خمسه|5)$/.test(fracStr)) fracVal = 0.5;
+          else {
+            const fw = lookupWord(fracStr);
+            if (fw !== null) fracVal = fw < 10 ? fw / 10 : fw / 100;
+            else {
+              const m = fracStr.match(/\d+/);
+              if (m) fracVal = parseFloat('0.' + m[0]);
+            }
+          }
+          if (fracVal !== null) {
+            const total = Math.min(20, Math.max(0, intPart + fracVal));
+            return String(Math.round(total * 100) / 100);
+          }
         }
       }
 
+      // 2. فحص الأرقام المكتوبة كأرقام: e.g. "15.5", "15,25", "15"
       const numMatch = t.match(/(\d+(?:[.,]\d+)?)/);
       let base = numMatch ? parseFloat(numMatch[1].replace(',', '.')) : null;
 
+      // 3. إن لم يوجد رقم رقمي، ابحث في قاموس الكلمات الدارجة والفصحى
       if (base === null) {
-        const sortedEntries = Object.entries(ones).sort((a, b) => b[0].length - a[0].length);
+        const sortedEntries = Object.entries(algerianSpokenNumbers).sort((a, b) => b[0].length - a[0].length);
         for (const [word, val] of sortedEntries) {
-          const wordRe = new RegExp(`(?:^|\\s)${word}(?=\\s|$)`);
+          const wordRe = new RegExp(`(?:^|\s)${word}(?=\s|$)`);
           if (wordRe.test(t)) {
             base = val;
             break;
@@ -3804,12 +3845,38 @@
 
       if (base === null) return '';
 
-      if (/(?:^|\s)و?\s*(?:نصف|نص)(?=\s|$)/.test(t)) base += 0.5;
-      else if (/(?:^|\s)(?:غير|الا|ناقص)\s*ربع(?=\s|$)/.test(t)) base -= 0.25;
-      else if (/(?:^|\s)و?\s*(?:ثلاثه|ثلاث)\s*ارباع(?=\s|$)/.test(t)) base += 0.75;
-      else if (/(?:^|\s)و?\s*ربع(?=\s|$)/.test(t)) base += 0.25;
+      // 4. معالجة الإضافات والكسور الشائعة بعد الرقم الأساسي:
+      // "غير ربع" / "إلا ربع" / "ناقص ربع" => ناقص 0.25 (مثل طناش غير ربع = 11.75)
+      if (/(?:^|\s)(?:غير|الا|ناقص)\s*ربع(?=\s|$)/.test(t)) {
+        base -= 0.25;
+      }
+      // "و خمسة وسبعين" => +0.75
+      else if (/(?:^|\s)و?\s*خمسه\s*و\s*سبعين(?=\s|$)/.test(t)) {
+        base += 0.75;
+      }
+      // "و ثلاثة أرباع" => +0.75
+      else if (/(?:^|\s)و?\s*(?:ثلاثه|ثلاث)\s*ارباع(?=\s|$)/.test(t)) {
+        base += 0.75;
+      }
+      // "و نصف" / "و نص" / "ونص" / "ونصف" => +0.5
+      else if (/(?:^|\s)و?\s*(?:نصف|نص)(?=\s|$)/.test(t)) {
+        base += 0.5;
+      }
+      // "و خمسين" => +0.5
+      else if (/(?:^|\s)و?\s*خمسين(?=\s|$)/.test(t)) {
+        base += 0.5;
+      }
+      // "و خمسة وعشرين" => +0.25
+      else if (/(?:^|\s)و?\s*خمسه\s*و\s*عشرين(?=\s|$)/.test(t)) {
+        base += 0.25;
+      }
+      // "و ربع" / "وربع" => +0.25
+      else if (/(?:^|\s)و?\s*ربع(?=\s|$)/.test(t)) {
+        base += 0.25;
+      }
 
-      return String(base);
+      const finalGrade = Math.min(20, Math.max(0, base));
+      return String(Math.round(finalGrade * 100) / 100);
     }
 
     function convertArabicSpokenNumber(text) {
@@ -3821,49 +3888,131 @@
       return /[a-zA-Z]/.test(str) && !/[\u0600-\u06FF]/.test(str);
     }
 
-    function dictateSingleCell(fallbackLang = null) {
+    // الإملاء الصوتي المستمر الذكي للعلامات (Hands-Free Continuous Dictation)
+    let cellDictationRec = null;
+    let isCellDictating = false;
+
+    function toggleCellDictation(fallbackLang = null) {
       const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SpeechRec) {
         openModal('voice-modal');
         return;
       }
-      const btn = document.getElementById('btn-dictate-cell');
-      btn.classList.add('bg-red-100', 'text-red-700', 'border-red-300');
-      showToast('تحدث الآن باللغة العربية...', 'info');
 
-      const rec = new SpeechRec();
-      const selectedLang = fallbackLang || document.getElementById('voice-dialect')?.value || 'ar-SA';
-      rec.lang = selectedLang;
-      rec.interimResults = false;
-      rec.maxAlternatives = 1;
-      rec.onresult = (e) => {
-        const spoken = e.results[0][0].transcript;
-        if (isLatinOnlyText(spoken) && selectedLang !== 'ar-SA') {
-          showToast('لهجة المتصفح غير مدعومة وأعطت نصاً إنجليزياً، تم التحويل إلى العربية الفصحى (ar-SA) — أعد المحاولة', 'info');
-          const sel = document.getElementById('voice-dialect');
-          if (sel) sel.value = 'ar-SA';
-          return;
+      if (isCellDictating) {
+        stopCellDictation();
+        showToast('تم إيقاف الإملاء الصوتي', 'info');
+        return;
+      }
+
+      isCellDictating = true;
+      const selectedLang = fallbackLang || document.getElementById('voice-dialect')?.value || 'ar-DZ';
+
+      try {
+        cellDictationRec = new SpeechRec();
+        cellDictationRec.lang = selectedLang;
+        cellDictationRec.continuous = true;
+        cellDictationRec.interimResults = false;
+        cellDictationRec.maxAlternatives = 1;
+
+        const btn = document.getElementById('btn-dictate-cell');
+        if (btn) {
+          btn.classList.add('bg-red-600', 'text-white', 'border-red-600', 'animate-pulse');
+          btn.innerHTML = `<i data-lucide="mic" class="w-3.5 h-3.5"></i><span class="inline">يستمع... انطق النقطة</span>`;
+          if (window.lucide) lucide.createIcons();
         }
-        if (isLatinOnlyText(spoken)) {
-          showToast('التقط المتصفح كلاماً إنجليزياً؛ تأكد من تفعيل حزمة اللغة العربية في إعدادات المتصفح/النظام', 'error');
-        }
-        const converted = convertArabicSpokenNumber(spoken);
+
+        showToast('🎙️ بدأ الإملاء الصوتي المستمر: انطق النقطة (مثال: طناش ونص). قل «التالي» للتخطي أو «توقف» للإنهاء', 'info');
+
+        cellDictationRec.onresult = (e) => {
+          for (let i = e.resultIndex; i < e.results.length; i++) {
+            if (e.results[i].isFinal) {
+              const spoken = e.results[i][0].transcript.trim();
+              handleCellSpokenInput(spoken);
+            }
+          }
+        };
+
+        cellDictationRec.onerror = (e) => {
+          if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+            showToast('تم رفض إذن استخدام الميكروفون', 'error');
+            stopCellDictation();
+          } else if (e.error === 'language-not-supported' && selectedLang !== 'ar-SA') {
+            stopCellDictation();
+            toggleCellDictation('ar-SA');
+          }
+        };
+
+        cellDictationRec.onend = () => {
+          if (isCellDictating && cellDictationRec) {
+            setTimeout(() => {
+              if (isCellDictating && cellDictationRec) {
+                try { cellDictationRec.start(); } catch(err) {}
+              }
+            }, 150);
+          } else {
+            stopCellDictation();
+          }
+        };
+
+        cellDictationRec.start();
+      } catch (err) {
+        showToast('تعذر تشغيل الميكروفون: ' + err.message, 'error');
+        stopCellDictation();
+      }
+    }
+
+    function stopCellDictation() {
+      isCellDictating = false;
+      if (cellDictationRec) {
+        try { cellDictationRec.abort(); } catch(e) {}
+        cellDictationRec = null;
+      }
+      const btn = document.getElementById('btn-dictate-cell');
+      if (btn) {
+        btn.classList.remove('bg-red-600', 'text-white', 'border-red-600', 'animate-pulse');
+        btn.innerHTML = `<i data-lucide="mic" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">إملاء صوتي مستمر</span>`;
+        if (window.lucide) lucide.createIcons();
+      }
+    }
+
+    function handleCellSpokenInput(spoken) {
+      const clean = cleanSpokenPunctuation(spoken);
+      if (!clean) return;
+
+      // أوامر التحكم الصوتية
+      if (/^(?:توقف|ستوب|خلاص|انهاء|إيقاف|قف)$/i.test(clean)) {
+        stopCellDictation();
+        showToast('تم إيقاف الإملاء الصوتي بنجاح', 'success');
+        return;
+      }
+      if (/^(?:التالي|تخطي|فوت|بعده|اللي بعده|next)$/i.test(clean)) {
+        moveSelection(1, 0);
+        showToast('تم التخطي للتلميذ التالي ⬇️', 'info');
+        return;
+      }
+      if (/^(?:السابق|ارجع|اللي قبله|ولي|prev)$/i.test(clean)) {
+        moveSelection(-1, 0);
+        showToast('تم الرجوع للتلميذ السابق ⬆️', 'info');
+        return;
+      }
+
+      const converted = parseSpokenGradeOnly(clean);
+      if (converted !== '') {
         if (setCellRawValue(selection.startRow, selection.startCol, converted)) {
+          const sheet = getActiveSheet();
+          const studentName = String(evaluateCell(sheet, selection.startRow, 1) || `الصف ${selection.startRow}`);
           moveSelection(1, 0);
-          showToast(`تم إدراج: ${converted}`);
+          if (navigator.vibrate) navigator.vibrate(40);
+          showToast(`✓ ${studentName}: ${converted} ⬇️`, 'success');
         }
-      };
-      rec.onerror = (e) => {
-        if ((e.error === 'language-not-supported' || e.error === 'no-speech') && selectedLang !== 'ar-SA') {
-          dictateSingleCell('ar-SA');
-          return;
-        }
-        showToast(`خطأ في الميكروفون أو التعرف الصوتي: ${e.error}`, 'error');
-      };
-      rec.onend = () => {
-        btn.classList.remove('bg-red-100', 'text-red-700', 'border-red-300');
-      };
-      rec.start();
+      } else {
+        showToast(`لم يتم التعرف على علامة صالحة من: «${spoken}»`, 'warning');
+      }
+    }
+
+    function dictateSingleCell(fallbackLang = null) {
+      toggleCellDictation(fallbackLang);
     }
 
     let voiceAnimFrame = null;
@@ -4057,10 +4206,14 @@
     }
 
     function buildGradeTokenRegex() {
-      const spokenNumWords = 'احد عشر|اثنا عشر|اثني عشر|ثلاثه عشر|اربعه عشر|خمسه عشر|سته عشر|سبعه عشر|ثمانيه عشر|تسعه عشر|صفر|زيرو|واحده|واحد|اثنان|اثنين|زوج|جوج|ثلاثه|ثلاث|تلاته|اربعه|اربع|ربعه|خمسه|خمس|سته|ست|سبعه|سبع|ثمانيه|ثمان|تمنيه|تسعه|تسع|عشره|عشر|احداش|حداش|طناش|تلطاش|تلتاش|اربعطاش|ربعطاش|خمسطاش|ستاش|سطاش|سبعطاش|تمنطاش|تسعطاش|عشرون|عشرين';
-      const decimalPart = `(?:\\s+(?:فاصل|فاصله|نقطه)\\s+(?:\\d+|${spokenNumWords}))?`;
-      const fractionWords = `(?:\\s+(?:و\\s*(?:نصف|نص|ربع|(?:ثلاثه|ثلاث)\\s*ارباع)|(?:غير|الا|ناقص)\\s*ربع)|\\s*(?:ونصف|ونص|وربع))?`;
-      return new RegExp(`(?:^|\\s)(\\d+(?:[.,]\\d+)?${decimalPart}${fractionWords}|(?:${spokenNumWords})${decimalPart}${fractionWords})(?=\\s|$)`, 'gi');
+      const spokenNumWords = 'احد عشر|اثنا عشر|اثني عشر|ثلاثه عشر|تلاته عشر|اربعه عشر|خمسه عشر|سته عشر|سبعه عشر|ثمانيه عشر|تسعه عشر|صفر|زيرو|والو|واحده|واحد|وحده|اثنان|اثنين|زوج|جوج|زوز|ثلاثه|ثلاث|تلاته|تلات|اربعه|اربع|ربعه|خمسه|خمس|سته|ست|سبعه|سبع|ثمانيه|ثمان|تمنيه|تمانيه|تمن|تمان|تسعه|تسع|عشره|عشر|احداش|حداش|طناش|اثناش|ثناش|تلطاش|تلتاش|تلاتطاش|اربعطاش|ربعطاش|خمسطاش|ستاش|سطاش|سبعطاش|تمنطاش|ثمنطاش|تسعطاش|عشرون|عشرين';
+      const decimalWords = `(?:خمسه\\s*و\\s*عشرين|خمسه\\s*و\\s*سبعين|خمسين|\\d+|${spokenNumWords})`;
+      const decimalPart = `(?:\\s+(?:فاصل|فاصله|فاصيله|نقطه|virgule)\\s+${decimalWords})?`;
+      const fractionWords = `(?:\\s+(?:و\\s*(?:نصف|نص|ربع|(?:ثلاثه|ثلاث)\\s*ارباع|خمسه\\s*و\\s*عشرين|خمسه\\s*و\\s*سبعين|خمسين)|(?:غير|الا|ناقص)\\s*ربع)|\\s*(?:ونصف|ونص|وربع))?`;
+      const suffixAla20 = `(?:\\s+(?:علي|من)\\s+(?:20|عشرين))?`;
+      const specialStatus = `غايب|غايبه|غائب|غائبه|غياب|ما\\s+جاش|ما\\s+حضرش|معفى|معفي|معفاه|معفاة|اعفاء|إعفاء`;
+
+      return new RegExp(`(?:^|\\s)(\\d+(?:[.,]\\d+)?${decimalPart}${fractionWords}${suffixAla20}|(?:${spokenNumWords})${decimalPart}${fractionWords}${suffixAla20}|${specialStatus})(?=\\s|$)`, 'gi');
     }
 
     function splitSpokenSegmentLocal(seg) {
@@ -4070,7 +4223,12 @@
       if (matches.length > 0) {
         const lastMatch = matches[matches.length - 1];
         const gradePart = lastMatch[1].trim();
-        const namePart = norm.slice(0, lastMatch.index).trim();
+        let namePart = norm.slice(0, lastMatch.index).trim();
+        namePart = namePart
+          .replace(/^[،,\s]+|[،,\s]+$/g, '')
+          .replace(/\s+(?:جاب|جابت|دا|دات|عنده|عندها|نقطه|علامه|اخذ|اخذت|حصل علي)$/i, '')
+          .replace(/^(?:تلميذ|التلميذ|الطالب|طالب|رقم\s*\d+)\s+/i, '')
+          .trim();
         return { namePart: namePart || norm, gradePart };
       }
       return { namePart: norm, gradePart: '' };
@@ -4100,8 +4258,12 @@
           let namePart = cleanFullText.slice(lastIndex, m.index).trim();
           const gradePart = m[1].trim();
           lastIndex = m.index + m[0].length;
-          // إزالة أي علامات متبقية من بداية أو نهاية الاسم
-          namePart = namePart.replace(/^[،,\s]+|[،,\s]+$/g, '').trim();
+          // إزالة أي علامات متبقية وكلمات الحشو من اسم التلميذ
+          namePart = namePart
+            .replace(/^[،,\s]+|[،,\s]+$/g, '')
+            .replace(/\s+(?:جاب|جابت|دا|دات|عنده|عندها|نقطه|علامه|اخذ|اخذت|حصل علي)$/i, '')
+            .replace(/^(?:تلميذ|التلميذ|الطالب|طالب|رقم\s*\d+)\s+/i, '')
+            .trim();
           if (namePart) {
             entries.push({ namePart, gradePart });
           }
