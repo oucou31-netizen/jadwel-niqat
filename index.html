@@ -421,9 +421,9 @@
           <h1 class="font-bold text-sm sm:text-base tracking-tight leading-none">جدول النقاط</h1>
           <span class="text-[10px] bg-excel-800/80 text-emerald-100 px-1.5 py-0.5 rounded font-medium border border-white/15">Excel للأساتذة</span>
         </div>
-        <p id="save-status" onclick="openModal('backup-modal')" class="text-[11px] text-emerald-100/90 mt-0.5 flex items-center gap-1 cursor-pointer hover:text-white transition" title="انقر لفتح مركز الأمان والنسخ الاحتياطي السحابي">
+        <p id="save-status" class="text-[11px] text-emerald-100/90 mt-0.5 flex items-center gap-1">
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-300 inline-block"></span>
-          <span>محفوظ تلقائياً (IndexedDB)</span>
+          <span>محفوظ تلقائياً في الجهاز</span>
         </p>
       </div>
 
@@ -432,11 +432,7 @@
 
     <!-- أزرار الوصول السريع العلوية -->
     <div class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar py-0.5 shrink min-w-0">
-      <!-- زر مركز الأمان والنسخ الاحتياطي -->
-      <button onclick="openModal('backup-modal')" class="flex items-center gap-1.5 bg-emerald-800/80 hover:bg-emerald-800 active:scale-95 transition px-2.5 py-1.5 rounded-lg text-xs font-bold border border-emerald-300/40 text-emerald-100" title="مركز الأمان والنسخ الاحتياطي">
-        <i data-lucide="shield-check" class="w-4 h-4 text-emerald-300"></i>
-        <span class="hidden md:inline">النسخ الاحتياطي</span>
-      </button>
+
 
       <!-- زر الترويج لصفحة الأستاذة أم عثمان على فيسبوك -->
       <a href="https://www.facebook.com/OthmaneSNV" target="_blank" rel="noopener noreferrer" class="flex items-center gap-1.5 bg-[#1877F2]/90 hover:bg-[#1877F2] text-white px-2.5 py-1.5 rounded-lg text-xs font-bold shadow-sm transition active:scale-95 border border-white/20" title="زيارة صفحة الأستاذة أم عثمان على فيسبوك">
@@ -451,10 +447,7 @@
         <span class="hidden md:inline">منصة الرقمنة</span>
       </button>
 
-      <button onclick="openModal('backup-modal')" class="flex items-center gap-1.5 bg-emerald-700 hover:bg-emerald-800 text-white border border-emerald-500 px-2.5 py-1 rounded-md text-xs font-bold shadow-sm transition">
-        <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-300"></i>
-        <span>النسخ الاحتياطي والسحابي</span>
-      </button>
+      
 
       <button onclick="openModal('ocr-modal')" class="flex items-center gap-1.5 bg-white/15 hover:bg-white/25 active:scale-95 transition px-2.5 py-1.5 rounded-lg text-xs font-medium border border-white/20" title="مسح ورقة النقاط بالكاميرا">
         <i data-lucide="camera" class="w-4 h-4"></i>
@@ -466,9 +459,9 @@
         <span class="hidden sm:inline">إملاء صوتي</span>
       </button>
 
-      <button onclick="exportToExcelXLSX()" class="flex items-center gap-1.5 bg-emerald-950/65 hover:bg-emerald-950/85 active:scale-95 transition px-2.5 py-1.5 rounded-lg text-xs font-bold border border-emerald-300/40 text-emerald-100 shadow-sm" title="تخزين في الهاتف كملف إكسل (.xlsx)">
-        <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-300"></i>
-        <span>تخزين كـ Excel</span>
+      <button onclick="saveFileToPhone()" class="flex items-center gap-1.5 bg-emerald-950/70 hover:bg-emerald-950/90 active:scale-95 transition px-3 py-1.5 rounded-lg text-xs font-bold border border-emerald-300/40 text-white shadow-sm" title="تخزين الملف في الهاتف مع اختيار مكان الحفظ">
+        <i data-lucide="smartphone" class="w-4 h-4 text-emerald-300"></i>
+        <span>تخزين الملف في الهاتف</span>
       </button>
 
       <button onclick="openModal('api-modal')" class="flex items-center gap-1 bg-white/15 hover:bg-white/25 active:scale-95 transition px-2 py-1.5 rounded-lg text-xs font-medium border border-white/20" title="إعداد مفتاح الذكاء الاصطناعي (Gemini API)">
@@ -670,9 +663,9 @@
         <input type="file" accept=".xlsx,.xls,.csv" onchange="importExcelFile(event)" class="hidden" />
       </label>
 
-      <button onclick="exportToExcelXLSX()" class="flex items-center gap-1.5 bg-excel-50 hover:bg-excel-100 text-excel-800 border border-excel-300 px-2.5 py-1 rounded-md text-xs font-semibold transition">
-        <i data-lucide="download" class="w-3.5 h-3.5 text-excel-600"></i>
-        <span>تصدير Excel (.xlsx)</span>
+      <button onclick="saveFileToPhone()" class="flex items-center gap-1.5 bg-excel-50 hover:bg-excel-100 text-excel-800 border border-excel-300 px-2.5 py-1 rounded-md text-xs font-bold transition" title="تخزين الملف في الهاتف مع اختيار مكان الحفظ">
+        <i data-lucide="smartphone" class="w-3.5 h-3.5 text-excel-600"></i>
+        <span>تخزين الملف في الهاتف</span>
       </button>
 
       <button onclick="exportToCSV()" class="flex items-center gap-1.5 bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 px-2.5 py-1 rounded-md text-xs font-medium transition">
@@ -1123,128 +1116,7 @@
     </div>
   </div>
 
-  <!-- 4. نافذة النسخ الاحتياطي والأمان السحابي (Backup & Cloud Modal) -->
-  <div id="backup-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-3 sm:p-4">
-    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-      <div class="p-4 bg-gradient-to-r from-emerald-700 to-excel-700 text-white flex items-center justify-between shadow-sm">
-        <div class="flex items-center gap-2.5 font-bold">
-          <div class="p-1.5 bg-white/20 rounded-lg">
-            <i data-lucide="shield-check" class="w-5 h-5 text-emerald-200"></i>
-          </div>
-          <div>
-            <h3 class="text-sm sm:text-base leading-none">مركز الأمان والنسخ الاحتياطي</h3>
-            <p class="text-[11px] text-emerald-100/90 mt-1 font-normal">حماية علامات التلاميذ ضد الضياع والفرمتة</p>
-          </div>
-        </div>
-        <button onclick="closeModal('backup-modal')" class="p-1.5 hover:bg-white/20 rounded-lg transition text-white">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
-      </div>
-
-      <div class="p-4 sm:p-5 overflow-y-auto space-y-4 text-xs text-slate-700">
-        <!-- بطاقة حالة التخزين والأمان -->
-        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 space-y-2">
-          <div class="flex items-center justify-between font-bold text-emerald-950">
-            <span class="flex items-center gap-1.5">
-              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-              <span>حالة التخزين والأمان:</span>
-            </span>
-            <span class="bg-emerald-200 text-emerald-900 px-2 py-0.5 rounded text-[11px] font-semibold">محمي ومحفوظ</span>
-          </div>
-          <div class="grid grid-cols-2 gap-2 pt-1 text-[11px] text-emerald-900">
-            <div class="bg-white/80 p-2 rounded-lg border border-emerald-100">
-              <span class="text-slate-500 block">نظام الحفظ:</span>
-              <strong id="backup-db-type">IndexedDB + LocalStorage</strong>
-            </div>
-            <div class="bg-white/80 p-2 rounded-lg border border-emerald-100">
-              <span class="text-slate-500 block">الأقسام المحفوظة:</span>
-              <strong id="backup-sheets-count">1 ورقة</strong>
-            </div>
-          </div>
-          <p class="text-[10px] text-emerald-800 leading-tight">
-            🛡️ تم تفعيل ميزة التخزين الدائم (Persistent Storage) لحماية علاماتك من المسح التلقائي عند تنظيف ذاكرة الهاتف أو المتصفح.
-          </p>
-        </div>
-
-        <!-- خيارات النسخ الاحتياطي -->
-        <div class="space-y-2.5">
-          <h4 class="font-bold text-slate-800 flex items-center gap-1.5">
-            <i data-lucide="download-cloud" class="w-4 h-4 text-excel-600"></i>
-            <span>تصدير نسخة احتياطية آمنة:</span>
-          </h4>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <!-- تخزين في الهاتف كملف Excel -->
-            <button onclick="exportToExcelXLSX()" class="p-3 bg-emerald-50/80 border-2 border-excel-600 hover:bg-emerald-100/80 rounded-xl flex items-center gap-3 transition text-right group shadow-sm col-span-1 sm:col-span-2">
-              <div class="p-2.5 bg-excel-600 text-white rounded-lg group-hover:scale-105 transition shrink-0 shadow">
-                <i data-lucide="file-spreadsheet" class="w-5 h-5"></i>
-              </div>
-              <div class="flex-1">
-                <strong class="text-xs text-excel-950 font-bold flex items-center gap-2">
-                  <span>تخزين في الهاتف كملف إكسل (.xlsx)</span>
-                  <span class="bg-excel-600 text-white text-[10px] px-2 py-0.5 rounded-md font-semibold">موصى به</span>
-                </strong>
-                <span class="text-[11px] text-excel-800 block mt-0.5 leading-snug">حفظ نسخة إكسال كاملة بجميع الأقسام والمعادلات في مجلد التنزيلات بهاتفك لفتحها والتعديل عليها بدون إنترنت</span>
-              </div>
-            </button>
-            <!-- تحميل نسخة محلية -->
-            <button onclick="downloadBackupFile()" class="p-3 bg-white border border-slate-300 hover:border-excel-600 hover:bg-emerald-50/50 rounded-xl flex items-center gap-2.5 transition text-right group shadow-sm">
-              <div class="p-2 bg-excel-100 text-excel-700 rounded-lg group-hover:scale-105 transition shrink-0">
-                <i data-lucide="file-down" class="w-5 h-5"></i>
-              </div>
-              <div>
-                <strong class="text-xs text-slate-800 block">تحميل نسخة (.jadwel)</strong>
-                <span class="text-[10px] text-slate-500">حفظ ملف آمن في الهاتف أو الحاسوب</span>
-              </div>
-            </button>
-
-            <!-- حفظ في Google Drive -->
-            <button onclick="backupToGoogleDrive()" class="p-3 bg-white border border-slate-300 hover:border-blue-500 hover:bg-blue-50/50 rounded-xl flex items-center gap-2.5 transition text-right group shadow-sm">
-              <div class="p-2 bg-blue-100 text-blue-700 rounded-lg group-hover:scale-105 transition shrink-0">
-                <i data-lucide="hard-drive" class="w-5 h-5"></i>
-              </div>
-              <div>
-                <strong class="text-xs text-slate-800 block">نسخ إلى Google Drive</strong>
-                <span class="text-[10px] text-slate-500">حفظ سحابي فوري ومشاركة آمنة</span>
-              </div>
-            </button>
-          </div>
-        </div>
-
-        <!-- استرجاع نسخة احتياطية -->
-        <div class="space-y-2 pt-1 border-t border-slate-200">
-          <h4 class="font-bold text-slate-800 flex items-center gap-1.5">
-            <i data-lucide="upload-cloud" class="w-4 h-4 text-indigo-600"></i>
-            <span>استرجاع البيانات من نسخة سابقة:</span>
-          </h4>
-          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-            <div>
-              <p class="font-bold text-slate-800">هل قمت بتغيير هاتفك أو مسحت بياناتك؟</p>
-              <p class="text-[11px] text-slate-500 mt-0.5">اختر ملف النسخة الاحتياطية (.jadwel أو .json) لاستعادة كل أقسامك ونقاطك فوراً.</p>
-            </div>
-            <label class="shrink-0 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white px-3.5 py-2 rounded-lg font-bold text-xs cursor-pointer shadow transition flex items-center gap-1.5">
-              <i data-lucide="folder-up" class="w-4 h-4"></i>
-              <span>استرجاع الآن</span>
-              <input type="file" accept=".jadwel,.json" onchange="restoreBackupFile(event)" class="hidden" />
-            </label>
-          </div>
-        </div>
-
-        <!-- نصيحة الأمان -->
-        <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-[11px] text-amber-900 flex items-start gap-2">
-          <i data-lucide="lightbulb" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
-          <p>
-            <strong>نصيحة ذهبية للأستاذ:</strong> بعد الانتهاء من رصد علامات كل فرض أو اختبار، قم بتحميل نسخة احتياطية وإرسالها لنفسك عبر الواتساب أو حفظها في Google Drive لضمان راحة بالك طوال الموسم الدراسي.
-          </p>
-        </div>
-      </div>
-
-      <div class="p-3 bg-slate-50 border-t border-slate-200 flex justify-end">
-        <button onclick="closeModal('backup-modal')" class="px-4 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-lg text-xs font-semibold transition">
-          إغلاق
-        </button>
-      </div>
-    </div>
-  </div>
+  
 
   <!-- 5. نافذة إعداد مفتاح Gemini API -->
   <div id="api-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-3">
@@ -1731,106 +1603,7 @@
       }
     }
 
-    function downloadBackupFile() {
-      try {
-        const backupData = {
-          app: 'جدول النقاط - إكسال للأساتذة',
-          author: 'الأستاذة أم عثمان',
-          exportedAt: new Date().toISOString(),
-          sheetsCount: workbook.sheets.length,
-          workbook: workbook
-        };
-        const str = JSON.stringify(backupData, null, 2);
-        const blob = new Blob([str], { type: 'application/json' });
-        const dateStr = new Date().toISOString().slice(0, 10);
-        const fileName = `نسخة_احتياطية_جدول_النقاط_${dateStr}.jadwel`;
-
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = fileName;
-        document.body.appendChild(a);
-        a.click();
-        setTimeout(() => {
-          URL.revokeObjectURL(a.href);
-          a.remove();
-        }, 1000);
-
-        showToast('تم تنزيل ملف النسخة الاحتياطية بنجاح 🛡️', 'success');
-      } catch (err) {
-        showToast('تعذر تصدير النسخة الاحتياطية: ' + err.message, 'error');
-      }
-    }
-
-    async function backupToGoogleDrive() {
-      try {
-        const backupData = {
-          app: 'جدول النقاط - إكسال للأساتذة',
-          author: 'الأستاذة أم عثمان',
-          exportedAt: new Date().toISOString(),
-          sheetsCount: workbook.sheets.length,
-          workbook: workbook
-        };
-        const str = JSON.stringify(backupData, null, 2);
-        const blob = new Blob([str], { type: 'application/json' });
-        const dateStr = new Date().toISOString().slice(0, 10);
-        const fileName = `نسخة_احتياطية_جدول_النقاط_${dateStr}.jadwel`;
-        const file = new File([blob], fileName, { type: 'application/json' });
-
-        if (navigator.canShare && navigator.canShare({ files: [file] })) {
-          await navigator.share({
-            title: 'نسخة احتياطية - جدول النقاط',
-            text: `نسخة احتياطية لتطبيق جدول النقاط للأستاذة أم عثمان (${dateStr})`,
-            files: [file]
-          });
-          showToast('تمت مشاركة وحفظ النسخة الاحتياطية بنجاح!', 'success');
-          return;
-        }
-
-        // Fallback: download and open Google Drive
-        downloadBackupFile();
-        setTimeout(() => {
-          window.open('https://drive.google.com/drive/my-drive', '_blank');
-        }, 800);
-        showToast('تم تحميل النسخة الاحتياطية وفتح Google Drive لحفظها', 'info');
-      } catch (err) {
-        if (err.name !== 'AbortError') {
-          downloadBackupFile();
-        }
-      }
-    }
-
-    function restoreBackupFile(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-
-      const reader = new FileReader();
-      reader.onload = async (e) => {
-        try {
-          const parsed = JSON.parse(e.target.result);
-          const restoredWb = parsed.workbook || parsed;
-          if (restoredWb && Array.isArray(restoredWb.sheets) && restoredWb.sheets.length > 0) {
-            pushUndoState();
-            workbook = restoredWb;
-            saveWorkbook();
-            renderAll();
-            closeModal('backup-modal');
-            showToast(`تم استرجاع النسخة الاحتياطية بنجاح (${restoredWb.sheets.length} أقسام)`, 'success');
-          } else {
-            showToast('الملف المختار لا يحتوي على بيانات جدول نقاط صالحة', 'error');
-          }
-        } catch (err) {
-          showToast('تعذر قراءة ملف النسخة الاحتياطية', 'error');
-        }
-        event.target.value = '';
-      };
-      reader.readAsText(file);
-    }
-
-    function updateBackupModalStats() {
-      const countEl = document.getElementById('backup-sheets-count');
-      if (countEl && workbook && workbook.sheets) {
-        const totalRows = workbook.sheets.reduce((acc, sh) => acc + (sh.data ? sh.data.length : 0), 0);
-        countEl.textContent = `${workbook.sheets.length} ورقة (${totalRows} تلميذ)`;
+     ورقة (${totalRows} تلميذ)`;
       }
     }
 
@@ -4442,12 +4215,18 @@
     /*************************************************************************
      * 12. تصدير واستيراد ملفات Excel الحقيقية (.xlsx و .csv)
      *************************************************************************/
-    function exportToExcelXLSX() {
+    async function saveFileToPhone() {
       if (typeof XLSX === 'undefined') {
-        showToast('مكتبة Excel قيد التحميل، يرجى المحاولة بعد لحظة', 'error');
+        showToast('جاري تجهيز محرك الملفات، يرجى المحاولة بعد لحظة', 'error');
         return;
       }
 
+      const activeSheet = getActiveSheet();
+      const sheetName = (activeSheet && activeSheet.name) ? activeSheet.name.replace(/[\/?*[\]:]/g, '_') : 'جدول_النقاط';
+      const dateStr = new Date().toISOString().slice(0, 10);
+      const suggestedFileName = `${sheetName}_${dateStr}.xlsx`;
+
+      // بناء مصنف Excel الكامل بكافة الأوراق والمعادلات
       const wb = XLSX.utils.book_new();
       wb.Workbook = { Views: [{ RTL: true }] };
       const usedNames = new Set();
@@ -4458,18 +4237,11 @@
           const rowArr = [];
           let hasData = false;
           for (let c = 0; c < sheet.cols; c++) {
-            const cell = sheet.cells[`${r}:${c}`];
-            const raw = cell?.raw ?? '';
-            if (raw !== '') hasData = true;
-
-            if (String(raw).startsWith('=')) {
-              const val = evaluateCell(sheet, r, c);
-              const cellType = typeof val === 'number' ? 'n' : (typeof val === 'boolean' ? 'b' : 's');
-              rowArr.push({
-                t: cellType,
-                v: val,
-                f: String(raw).slice(1)
-              });
+            const raw = sheet.data[r] ? sheet.data[r][c] : '';
+            if (raw !== '' && raw !== null && raw !== undefined) hasData = true;
+            if (typeof raw === 'string' && raw.startsWith('=')) {
+              const ev = evaluateCell(sheet, r, c);
+              rowArr.push({ t: typeof ev === 'number' ? 'n' : 's', v: ev, f: raw.slice(1) });
             } else {
               const num = Number(raw);
               if (raw !== '' && !isNaN(num)) {
@@ -4488,8 +4260,7 @@
           wpx: sheet.colWidths[c] || 95
         }));
 
-        // ضمان عدم تكرار أسماء الأوراق بعد القص إلى 31 حرفاً
-        let baseName = sheet.name.replace(/[\\/?*[\]:]/g, '_').slice(0, 31) || 'Sheet';
+        let baseName = sheet.name.replace(/[\/?*[\]:]/g, '_').slice(0, 31) || 'Sheet';
         let uniqueName = baseName;
         let suffix = 2;
         while (usedNames.has(uniqueName)) {
@@ -4497,13 +4268,58 @@
           uniqueName = baseName.slice(0, 31 - sufStr.length) + sufStr;
         }
         usedNames.add(uniqueName);
-
         XLSX.utils.book_append_sheet(wb, ws, uniqueName);
       });
 
-      const fileName = `جدول_النقاط_${new Date().toISOString().slice(0, 10)}.xlsx`;
-      XLSX.writeFile(wb, fileName);
-      showToast('تم تخزين ملف Excel بنجاح في جهازك (مجلد التنزيلات Downloads) 📁', 'success');
+      const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+      const blob = new Blob([wbout], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+
+      // 1. استخدام File System Access API لاختيار مجلد ومكان التخزين مباشرة
+      if (window.showSaveFilePicker) {
+        try {
+          const handle = await window.showSaveFilePicker({
+            suggestedName: suggestedFileName,
+            types: [{
+              description: 'ملف جدول النقاط',
+              accept: { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'] }
+            }]
+          });
+          const writable = await handle.createWritable();
+          await writable.write(blob);
+          await writable.close();
+          showToast('تم تخزين الملف في المكان المحدد بنجاح ✅', 'success');
+          return;
+        } catch (err) {
+          if (err.name === 'AbortError') return; // المستخدم ألغى الاختيار
+        }
+      }
+
+      // 2. استخدام Web Share API (على أندرويد يفتح قائمة اختيار الحفظ في الجهاز أو Drive)
+      const file = new File([blob], suggestedFileName, { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({
+            title: 'تخزين الملف في الهاتف',
+            files: [file]
+          });
+          showToast('تم تخزين الملف بنجاح ✅', 'success');
+          return;
+        } catch (err) {
+          if (err.name === 'AbortError') return;
+        }
+      }
+
+      // 3. التنزيل القياسي المباشر في مجلد التنزيلات بالهاتف
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = suggestedFileName;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        URL.revokeObjectURL(a.href);
+        a.remove();
+      }, 1000);
+      showToast('تم تخزين الملف في الهاتف بنجاح 📁', 'success');
     }
 
     function exportToCSV() {
@@ -4583,7 +4399,7 @@
       el.classList.remove('hidden');
       el.classList.add('flex');
 
-      if (id === 'backup-modal') { updateBackupModalStats(); } else if (id === 'functions-modal') {
+      if (id === 'functions-modal') {
         renderFunctionsModalList();
       } else if (id === 'api-modal') {
         document.getElementById('gemini-key-input').value = getGeminiApiKey();
