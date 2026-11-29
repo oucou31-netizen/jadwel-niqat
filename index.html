@@ -418,12 +418,7 @@
       </div>
       <div>
         <div class="flex items-center gap-2">
-          <h1 class="font-bold text-sm sm:text-base tracking-tight leading-none shrink-0">جدول النقاط</h1>
-          <!-- قائمة التبديل السريع بين المواد والأقسام -->
-          <div class="relative flex items-center">
-            <select id="quick-class-select" onchange="switchClassFromDropdown(this.value)" class="text-[11px] sm:text-xs font-bold bg-excel-800/90 text-emerald-100 rounded-lg px-2 py-0.5 border border-white/25 focus:outline-none focus:ring-1 focus:ring-white cursor-pointer shadow-sm max-w-[160px] sm:max-w-[210px] truncate" title="التبديل السريع بين المواد والأقسام">
-            </select>
-          </div>
+          <h1 class="font-bold text-sm sm:text-base tracking-tight leading-none">جدول النقاط</h1>
         </div>
         <p id="save-status" class="text-[11px] text-emerald-100/90 mt-0.5 flex items-center gap-1">
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-300 inline-block"></span>
@@ -446,10 +441,11 @@
         <span class="hidden sm:inline">الأستاذة أم عثمان</span>
       </a>
 
-      <!-- زر إدارة المواد والمستويات -->
-      <button onclick="openModal('classes-modal')" class="flex items-center gap-1.5 bg-white/15 hover:bg-white/25 active:scale-95 transition px-2.5 py-1.5 rounded-lg text-xs font-bold border border-white/20 text-white shadow-sm" title="إدارة المواد والمستويات والأقسام">
+      <!-- زر موحد لاختيار وإدارة المواد والمستويات -->
+      <button onclick="openModal('classes-modal')" class="flex items-center gap-1.5 bg-white/15 hover:bg-white/25 active:scale-95 transition px-2.5 py-1.5 rounded-lg text-xs font-bold border border-white/20 text-white shadow-sm" title="اختيار وإدارة المواد والمستويات والأقسام">
         <i data-lucide="graduation-cap" class="w-4 h-4 text-emerald-300"></i>
-        <span class="hidden sm:inline">المواد والمستويات</span>
+        <span id="current-class-badge" class="truncate max-w-[130px] sm:max-w-[200px]">المواد والمستويات</span>
+        <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-white/70"></i>
       </button>
 
       <button onclick="openModal('platform-modal')" class="flex items-center gap-1.5 bg-white/15 hover:bg-white/25 active:scale-95 transition px-2.5 py-1.5 rounded-lg text-xs font-medium border border-white/20" title="استيراد وتصدير قوائم فضاء الأساتذة / الرقمنة الجزائرية">
@@ -1145,11 +1141,25 @@
       </div>
 
       <div class="p-4 sm:p-5 overflow-y-auto space-y-4 text-xs text-slate-700">
-        <!-- 1. نموذج إضافة مادة وقسم جديد -->
+        <!-- 1. قائمة الأقسام الحالية (اختيار فوري وتبديل) -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between font-bold text-slate-800">
+            <span class="flex items-center gap-1.5">
+              <i data-lucide="layers" class="w-4 h-4 text-excel-600"></i>
+              <span>الأقسام والمواد المفتوحة (انقر للاختيار والتبديل):</span>
+            </span>
+            <span id="classes-total-count" class="text-slate-500 font-normal">1 قسم</span>
+          </div>
+
+          <div id="classes-cards-list" class="space-y-2 max-h-56 overflow-y-auto pr-0.5">
+          </div>
+        </div>
+
+        <!-- 2. نموذج إضافة مادة وقسم جديد -->
         <div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4 space-y-3">
           <h4 class="font-bold text-slate-900 text-sm flex items-center gap-1.5">
             <i data-lucide="plus-circle" class="w-4 h-4 text-excel-600"></i>
-            <span>إضافة قسم ومادة جديدة:</span>
+            <span>إضافة وتوليد قسم ومادة جديدة:</span>
           </h4>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1227,20 +1237,6 @@
               <i data-lucide="folder-plus" class="w-4 h-4"></i>
               <span>إنشاء جدول القسم والمادة الآن</span>
             </button>
-          </div>
-        </div>
-
-        <!-- 2. قائمة الأقسام الحالية (إدارة سريعة) -->
-        <div class="space-y-2">
-          <div class="flex items-center justify-between font-bold text-slate-800">
-            <span class="flex items-center gap-1.5">
-              <i data-lucide="layers" class="w-4 h-4 text-excel-600"></i>
-              <span>الأقسام والمواد المفتوحة حالياً:</span>
-            </span>
-            <span id="classes-total-count" class="text-slate-500 font-normal">1 قسم</span>
-          </div>
-
-          <div id="classes-cards-list" class="space-y-2 max-h-56 overflow-y-auto pr-0.5">
           </div>
         </div>
       </div>
@@ -4618,20 +4614,10 @@
     }
 
     function updateQuickClassSelect() {
-      const sel = document.getElementById('quick-class-select');
-      if (!sel || !workbook || !workbook.sheets) return;
-      sel.innerHTML = '';
-      workbook.sheets.forEach((sh, idx) => {
-        const opt = document.createElement('option');
-        opt.value = idx;
-        opt.textContent = sh.name;
-        if (idx === workbook.activeSheetIndex) opt.selected = true;
-        sel.appendChild(opt);
-      });
-      const addOpt = document.createElement('option');
-      addOpt.value = 'add_new';
-      addOpt.textContent = '➕ إضافة مادة / مستوى جديد...';
-      sel.appendChild(addOpt);
+      const badge = document.getElementById('current-class-badge');
+      if (badge && workbook && workbook.sheets && workbook.sheets[workbook.activeSheetIndex]) {
+        badge.textContent = workbook.sheets[workbook.activeSheetIndex].name;
+      }
     }
 
     function switchClassFromDropdown(val) {
@@ -4684,11 +4670,15 @@
         const isActive = idx === workbook.activeSheetIndex;
         const studentCount = sh.data ? sh.data.length : 0;
         const card = document.createElement('div');
-        card.className = `p-3 rounded-xl border flex items-center justify-between gap-2 transition ${
+        card.className = `p-3 rounded-xl border flex items-center justify-between gap-2 cursor-pointer transition ${
           isActive
             ? 'bg-emerald-50 border-excel-600 shadow-sm'
-            : 'bg-white border-slate-200 hover:border-slate-300'
+            : 'bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50'
         }`;
+        card.onclick = (e) => {
+          if (e.target.closest('button[data-action="delete"]')) return;
+          switchToClassIndex(idx);
+        };
         card.innerHTML = `
           <div class="flex items-center gap-2.5 overflow-hidden">
             <div class="p-2 rounded-lg ${isActive ? 'bg-excel-600 text-white' : 'bg-slate-100 text-slate-600'} shrink-0">
@@ -4696,18 +4686,18 @@
             </div>
             <div class="overflow-hidden">
               <h5 class="font-bold text-slate-900 text-xs truncate">${sh.name}</h5>
-              <span class="text-[11px] text-slate-500">${studentCount} تلميذ مسجل ${isActive ? '• (القسم النشط)' : ''}</span>
+              <span class="text-[11px] text-slate-500">${studentCount} تلميذ مسجل ${isActive ? '• (القسم الحالي النشط)' : '• (انقر للتبديل)'}</span>
             </div>
           </div>
           <div class="flex items-center gap-1 shrink-0">
-            <button onclick="switchToClassIndex(${idx})" class="px-2.5 py-1 rounded-md text-xs font-semibold ${
-              isActive ? 'bg-excel-600 text-white' : 'bg-slate-100 hover:bg-excel-50 hover:text-excel-700 text-slate-700'
+            <span class="px-2.5 py-1 rounded-md text-xs font-semibold ${
+              isActive ? 'bg-excel-600 text-white' : 'bg-slate-100 text-slate-700'
             } transition">
               ${isActive ? 'مفتوح' : 'فتح'}
-            </button>
+            </span>
             ${
               workbook.sheets.length > 1
-                ? `<button onclick="deleteClassIndex(${idx})" class="p-1 rounded-md hover:bg-red-50 text-slate-400 hover:text-red-600 transition" title="حذف هذا القسم">
+                ? `<button data-action="delete" onclick="event.stopPropagation(); deleteClassIndex(${idx})" class="p-1 rounded-md hover:bg-red-50 text-slate-400 hover:text-red-600 transition" title="حذف هذا القسم">
                     <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                   </button>`
                 : ''
