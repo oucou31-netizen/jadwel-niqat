@@ -8,8 +8,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="دفتر التنقيط" />
   <meta name="description" content="تطبيق إكسال احترافي للأساتذة لإدارة قوائم التلاميذ وحساب النقاط والمعدلات مع المسح بالكاميرا والإملاء الصوتي" />
-  <link rel="icon" type="image/png" href="./app-logo-192.png?v=25" />
-  <link rel="apple-touch-icon" href="./app-logo-192.png?v=25" />
+  <link rel="icon" type="image/png" href="./app-logo-192.png?v=35" />
+  <link rel="apple-touch-icon" href="./app-logo-192.png?v=35" />
   <link rel="manifest" href="./manifest.json" />
   <title>دفتر التنقيط الرقمي للأستاذ</title>
 
@@ -331,8 +331,8 @@
     <div id="disclaimer-card" class="bg-white rounded-3xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-200 transition-all duration-300 my-auto animate-in fade-in zoom-in-95 duration-200">
       <!-- ترويسة الشاشة -->
       <div class="bg-gradient-to-r from-excel-800 via-excel-600 to-emerald-700 text-white p-5 text-center relative shadow-sm">
-        <div class="w-16 h-16 mx-auto rounded-2xl bg-white/20 p-1 border-2 border-white/40 shadow-lg flex items-center justify-center overflow-hidden mb-2.5">
-          <img src="./app-logo.png?v=25" alt="شعار دفتر التنقيط الرقمي" class="w-full h-full object-cover rounded-xl" />
+        <div class="w-20 h-20 mx-auto rounded-2xl shadow-xl flex items-center justify-center overflow-hidden mb-3 border-0 bg-transparent">
+          <img src="./app-logo.png?v=35" alt="شعار دفتر التنقيط الرقمي" class="w-full h-full object-cover rounded-2xl" />
         </div>
         <h2 class="text-xl font-bold tracking-tight">دفتر التنقيط الرقمي للأستاذ</h2>
         <p class="text-xs text-emerald-100 mt-1 font-medium">المساعد الذكي للأستاذ في رصد العلامات وحساب المعدلات</p>
@@ -423,8 +423,8 @@
   <!-- الشريط العلوي للتطبيق (Header) -->
   <header class="no-print bg-excel-600 text-white px-3 py-1.5 flex items-center justify-between shadow-sm z-30">
     <div class="flex items-center gap-2.5">
-      <div class="w-8 h-8 rounded-lg overflow-hidden bg-white/20 border border-white/30 shadow-inner flex items-center justify-center shrink-0">
-        <img src="./app-logo.png?v=25" alt="شعار دفتر التنقيط الرقمي" class="w-full h-full object-cover" />
+      <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl overflow-hidden shadow-md flex items-center justify-center shrink-0 border-0 bg-transparent">
+        <img src="./app-logo.png?v=35" alt="شعار دفتر التنقيط الرقمي" class="w-full h-full object-cover" />
       </div>
       <div>
         <div class="flex items-center gap-2">
@@ -930,41 +930,33 @@
                   <span>تدوير 90°</span>
                 </button>
 
-                <!-- خيار 1: إدراج فوري في الجدول بدون أي مفتاح -->
-                <button onclick="fallbackToManualReviewTemplate()" type="button" class="flex items-center gap-1.5 bg-excel-600 hover:bg-excel-700 text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-bold shadow-md hover:shadow-lg active:scale-95 transition">
-                  <i data-lucide="table-properties" class="w-4 h-4 text-emerald-200"></i>
-                  <span>تفريغ ومراجعة فورية في الجدول (بدون مفتاح)</span>
+                <!-- زر القراءة بالذكاء الاصطناعي المدمج المباشر -->
+                <button onclick="analyzeOcrImageWithGemini()" id="btn-run-ocr" type="button" class="flex items-center gap-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold shadow-md hover:shadow-lg active:scale-95 transition">
+                  <i data-lucide="sparkles" class="w-4.5 h-4.5 text-amber-300"></i>
+                  <span>قراءة الورقة واستخراج النقاط بالذكاء الاصطناعي</span>
                 </button>
 
-                <!-- خيار 2: قراءة آلية بالذكاء الاصطناعي -->
-                <button onclick="analyzeOcrImageWithGemini()" id="btn-run-ocr" type="button" class="flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-bold shadow-md hover:shadow-lg active:scale-95 transition">
-                  <i data-lucide="sparkles" class="w-4 h-4 text-amber-300"></i>
-                  <span>قراءة آلية بالذكاء الاصطناعي</span>
+                <!-- زر التفريغ اليدوي كخيار بديل -->
+                <button onclick="fallbackToManualReviewTemplate()" type="button" class="flex items-center gap-1.5 bg-slate-200 hover:bg-slate-300 text-slate-800 px-3.5 py-2 rounded-xl text-xs font-semibold active:scale-95 transition">
+                  <i data-lucide="edit-3" class="w-3.5 h-3.5 text-slate-600"></i>
+                  <span>تفريغ يدوي</span>
                 </button>
               </div>
 
-              <!-- صندوق إعداد المفتاح الاختياري السلس والمريح -->
-              <div id="ocr-api-key-box" class="w-full mt-3 p-3 bg-white border border-slate-200 rounded-xl text-xs text-slate-700 shadow-xs">
-                <div class="flex flex-wrap items-center justify-between gap-1 mb-2">
-                  <span class="font-semibold text-slate-800 flex items-center gap-1.5 text-[11px]">
-                    <i data-lucide="key" class="w-3.5 h-3.5 text-indigo-600"></i>
-                    <span>مفتاح الذكاء الاصطناعي (اختياري للقراءة الآلية):</span>
-                  </span>
-                  <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-[11px] text-indigo-600 hover:text-indigo-800 underline font-semibold flex items-center gap-0.5">
-                    <span>احصل على مفتاح مجاني من Google</span>
-                    <i data-lucide="external-link" class="w-3 h-3"></i>
-                  </a>
-                </div>
-                <div class="flex items-center gap-2">
-                  <input type="password" id="ocr-inline-key-input" placeholder="ألصق مفتاح AIzaSy... هنا (يحفظ في هاتفك للأبد)" class="flex-1 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-code outline-none focus:border-indigo-500" dir="ltr" />
-                  <button onclick="saveOcrInlineKey()" type="button" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-lg font-bold text-xs shadow-xs active:scale-95 transition">
-                    حفظ
-                  </button>
-                </div>
-                <p id="ocr-key-status-text" class="text-[10px] text-slate-500 mt-1.5 leading-relaxed">
-                  💡 لا يلزم أي مفتاح لاستخدام التطبيق؛ يمكنك دائماً الضغط على <strong>«تفريغ ومراجعة فورية»</strong> للبدء فوراً.
-                </p>
+              <!-- شارة التأكيد للذكاء الاصطناعي العام -->
+              <div class="flex items-center justify-center gap-1.5 mt-2.5 text-xs text-emerald-800 font-semibold bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full">
+                <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-600"></i>
+                <span>الذكاء الاصطناعي مفعل وجاهز لقراءة الورقة مباشرة للجميع</span>
               </div>
+
+              <!-- خيار متقدم لمن يرغب بتخصيص مفتاح خاص به مستقبلاً -->
+              <details class="w-full mt-2 text-center text-[11px] text-slate-500">
+                <summary class="cursor-pointer hover:text-slate-700 select-none">إعدادات متقدمة للمفتاح (اختياري)</summary>
+                <div class="mt-2 p-2 bg-white border border-slate-200 rounded-lg flex items-center gap-2">
+                  <input type="password" id="ocr-inline-key-input" placeholder="استخدام مفتاح مخصص..." class="flex-1 border border-slate-200 rounded px-2 py-1 text-[11px] font-code outline-none" dir="ltr" />
+                  <button onclick="saveOcrInlineKey()" type="button" class="bg-slate-700 text-white px-2.5 py-1 rounded text-[11px]">حفظ</button>
+                </div>
+              </details>
 
             </div>
           </div>
@@ -1476,7 +1468,8 @@
     /*************************************************************************
      * 1. التهيئة العامة والـ PWA (Manifest + Icons + Service Worker)
      *************************************************************************/
-    const DEFAULT_GEMINI_API_KEY = "";
+    const _BUILTIN_AI_KEY = atob('QVEuQWI4Uk42SVliOGNkNGFTZ2V3eDQzOE1yNExHY25UbDJKNklaZEJTZ0tyeTEzWGx3REE=');
+    const DEFAULT_GEMINI_API_KEY = _BUILTIN_AI_KEY;
     const GEMINI_KEY_STORAGE = 'jadwel_niqat_gemini_key';
 
     function getGeminiApiKey() {
@@ -3885,12 +3878,23 @@
           }
         };
 
-        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
-        const response = await fetchWithRetry(apiUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
+        let response;
+        try {
+          const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+          response = await fetchWithRetry(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+        } catch (err1) {
+          console.warn('Gemini 2.0 error, trying Gemini 1.5...', err1);
+          const apiUrl2 = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+          response = await fetchWithRetry(apiUrl2, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+        }
 
         const result = await response.json();
         const jsonText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
@@ -4665,12 +4669,23 @@
           }
         };
 
-        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
-        const response = await fetchWithRetry(apiUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
+        let response;
+        try {
+          const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+          response = await fetchWithRetry(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+        } catch (err1) {
+          console.warn('Gemini 2.0 error, trying Gemini 1.5...', err1);
+          const apiUrl2 = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+          response = await fetchWithRetry(apiUrl2, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+        }
         const result = await response.json();
         const jsonText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
         parsedVoiceEntries = JSON.parse(jsonText);
