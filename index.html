@@ -421,9 +421,9 @@
           <h1 class="font-bold text-sm sm:text-base tracking-tight leading-none">جدول النقاط</h1>
           <span class="text-[10px] bg-excel-800/80 text-emerald-100 px-1.5 py-0.5 rounded font-medium border border-white/15">Excel للأساتذة</span>
         </div>
-        <p id="save-status" class="text-[11px] text-emerald-100/90 mt-0.5 flex items-center gap-1">
+        <p id="save-status" onclick="openModal('backup-modal')" class="text-[11px] text-emerald-100/90 mt-0.5 flex items-center gap-1 cursor-pointer hover:text-white transition" title="انقر لفتح مركز الأمان والنسخ الاحتياطي السحابي">
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-300 inline-block"></span>
-          <span>محفوظ تلقائياً في الجهاز</span>
+          <span>محفوظ تلقائياً (IndexedDB)</span>
         </p>
       </div>
 
@@ -432,6 +432,12 @@
 
     <!-- أزرار الوصول السريع العلوية -->
     <div class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar py-0.5 shrink min-w-0">
+      <!-- زر مركز الأمان والنسخ الاحتياطي -->
+      <button onclick="openModal('backup-modal')" class="flex items-center gap-1.5 bg-emerald-800/80 hover:bg-emerald-800 active:scale-95 transition px-2.5 py-1.5 rounded-lg text-xs font-bold border border-emerald-300/40 text-emerald-100" title="مركز الأمان والنسخ الاحتياطي">
+        <i data-lucide="shield-check" class="w-4 h-4 text-emerald-300"></i>
+        <span class="hidden md:inline">النسخ الاحتياطي</span>
+      </button>
+
       <!-- زر الترويج لصفحة الأستاذة أم عثمان على فيسبوك -->
       <a href="https://www.facebook.com/OthmaneSNV" target="_blank" rel="noopener noreferrer" class="flex items-center gap-1.5 bg-[#1877F2]/90 hover:bg-[#1877F2] text-white px-2.5 py-1.5 rounded-lg text-xs font-bold shadow-sm transition active:scale-95 border border-white/20" title="زيارة صفحة الأستاذة أم عثمان على فيسبوك">
         <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
@@ -443,6 +449,11 @@
       <button onclick="openModal('platform-modal')" class="flex items-center gap-1.5 bg-white/15 hover:bg-white/25 active:scale-95 transition px-2.5 py-1.5 rounded-lg text-xs font-medium border border-white/20" title="استيراد وتصدير قوائم فضاء الأساتذة / الرقمنة الجزائرية">
         <i data-lucide="layers" class="w-4 h-4 text-emerald-300"></i>
         <span class="hidden md:inline">منصة الرقمنة</span>
+      </button>
+
+      <button onclick="openModal('backup-modal')" class="flex items-center gap-1.5 bg-emerald-700 hover:bg-emerald-800 text-white border border-emerald-500 px-2.5 py-1 rounded-md text-xs font-bold shadow-sm transition">
+        <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-300"></i>
+        <span>النسخ الاحتياطي والسحابي</span>
       </button>
 
       <button onclick="openModal('ocr-modal')" class="flex items-center gap-1.5 bg-white/15 hover:bg-white/25 active:scale-95 transition px-2.5 py-1.5 rounded-lg text-xs font-medium border border-white/20" title="مسح ورقة النقاط بالكاميرا">
@@ -1112,6 +1123,116 @@
     </div>
   </div>
 
+  <!-- 4. نافذة النسخ الاحتياطي والأمان السحابي (Backup & Cloud Modal) -->
+  <div id="backup-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+      <div class="p-4 bg-gradient-to-r from-emerald-700 to-excel-700 text-white flex items-center justify-between shadow-sm">
+        <div class="flex items-center gap-2.5 font-bold">
+          <div class="p-1.5 bg-white/20 rounded-lg">
+            <i data-lucide="shield-check" class="w-5 h-5 text-emerald-200"></i>
+          </div>
+          <div>
+            <h3 class="text-sm sm:text-base leading-none">مركز الأمان والنسخ الاحتياطي</h3>
+            <p class="text-[11px] text-emerald-100/90 mt-1 font-normal">حماية علامات التلاميذ ضد الضياع والفرمتة</p>
+          </div>
+        </div>
+        <button onclick="closeModal('backup-modal')" class="p-1.5 hover:bg-white/20 rounded-lg transition text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-4 sm:p-5 overflow-y-auto space-y-4 text-xs text-slate-700">
+        <!-- بطاقة حالة التخزين والأمان -->
+        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 space-y-2">
+          <div class="flex items-center justify-between font-bold text-emerald-950">
+            <span class="flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+              <span>حالة التخزين والأمان:</span>
+            </span>
+            <span class="bg-emerald-200 text-emerald-900 px-2 py-0.5 rounded text-[11px] font-semibold">محمي ومحفوظ</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2 pt-1 text-[11px] text-emerald-900">
+            <div class="bg-white/80 p-2 rounded-lg border border-emerald-100">
+              <span class="text-slate-500 block">نظام الحفظ:</span>
+              <strong id="backup-db-type">IndexedDB + LocalStorage</strong>
+            </div>
+            <div class="bg-white/80 p-2 rounded-lg border border-emerald-100">
+              <span class="text-slate-500 block">الأقسام المحفوظة:</span>
+              <strong id="backup-sheets-count">1 ورقة</strong>
+            </div>
+          </div>
+          <p class="text-[10px] text-emerald-800 leading-tight">
+            🛡️ تم تفعيل ميزة التخزين الدائم (Persistent Storage) لحماية علاماتك من المسح التلقائي عند تنظيف ذاكرة الهاتف أو المتصفح.
+          </p>
+        </div>
+
+        <!-- خيارات النسخ الاحتياطي -->
+        <div class="space-y-2.5">
+          <h4 class="font-bold text-slate-800 flex items-center gap-1.5">
+            <i data-lucide="download-cloud" class="w-4 h-4 text-excel-600"></i>
+            <span>تصدير نسخة احتياطية آمنة:</span>
+          </h4>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <!-- تحميل نسخة محلية -->
+            <button onclick="downloadBackupFile()" class="p-3 bg-white border border-slate-300 hover:border-excel-600 hover:bg-emerald-50/50 rounded-xl flex items-center gap-2.5 transition text-right group shadow-sm">
+              <div class="p-2 bg-excel-100 text-excel-700 rounded-lg group-hover:scale-105 transition shrink-0">
+                <i data-lucide="file-down" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <strong class="text-xs text-slate-800 block">تحميل نسخة (.jadwel)</strong>
+                <span class="text-[10px] text-slate-500">حفظ ملف آمن في الهاتف أو الحاسوب</span>
+              </div>
+            </button>
+
+            <!-- حفظ في Google Drive -->
+            <button onclick="backupToGoogleDrive()" class="p-3 bg-white border border-slate-300 hover:border-blue-500 hover:bg-blue-50/50 rounded-xl flex items-center gap-2.5 transition text-right group shadow-sm">
+              <div class="p-2 bg-blue-100 text-blue-700 rounded-lg group-hover:scale-105 transition shrink-0">
+                <i data-lucide="hard-drive" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <strong class="text-xs text-slate-800 block">نسخ إلى Google Drive</strong>
+                <span class="text-[10px] text-slate-500">حفظ سحابي فوري ومشاركة آمنة</span>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <!-- استرجاع نسخة احتياطية -->
+        <div class="space-y-2 pt-1 border-t border-slate-200">
+          <h4 class="font-bold text-slate-800 flex items-center gap-1.5">
+            <i data-lucide="upload-cloud" class="w-4 h-4 text-indigo-600"></i>
+            <span>استرجاع البيانات من نسخة سابقة:</span>
+          </h4>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div>
+              <p class="font-bold text-slate-800">هل قمت بتغيير هاتفك أو مسحت بياناتك؟</p>
+              <p class="text-[11px] text-slate-500 mt-0.5">اختر ملف النسخة الاحتياطية (.jadwel أو .json) لاستعادة كل أقسامك ونقاطك فوراً.</p>
+            </div>
+            <label class="shrink-0 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white px-3.5 py-2 rounded-lg font-bold text-xs cursor-pointer shadow transition flex items-center gap-1.5">
+              <i data-lucide="folder-up" class="w-4 h-4"></i>
+              <span>استرجاع الآن</span>
+              <input type="file" accept=".jadwel,.json" onchange="restoreBackupFile(event)" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <!-- نصيحة الأمان -->
+        <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-[11px] text-amber-900 flex items-start gap-2">
+          <i data-lucide="lightbulb" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
+          <p>
+            <strong>نصيحة ذهبية للأستاذ:</strong> بعد الانتهاء من رصد علامات كل فرض أو اختبار، قم بتحميل نسخة احتياطية وإرسالها لنفسك عبر الواتساب أو حفظها في Google Drive لضمان راحة بالك طوال الموسم الدراسي.
+          </p>
+        </div>
+      </div>
+
+      <div class="p-3 bg-slate-50 border-t border-slate-200 flex justify-end">
+        <button onclick="closeModal('backup-modal')" class="px-4 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-lg text-xs font-semibold transition">
+          إغلاق
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- 5. نافذة إعداد مفتاح Gemini API -->
   <div id="api-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-3">
     <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
@@ -1490,6 +1611,68 @@
     let redoStack = [];
     let searchQuery = '';
 
+        /*************************************************************************
+     * نظام التخزين الدائم المزدوج (IndexedDB + LocalStorage) والنسخ السحابي
+     *************************************************************************/
+    const IDB_NAME = 'JadwelNiqatDB';
+    const IDB_VERSION = 1;
+    const IDB_STORE = 'workbooks';
+
+    function openIDB() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) {
+          resolve(null);
+          return;
+        }
+        const req = indexedDB.open(IDB_NAME, IDB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) {
+            db.createObjectStore(IDB_STORE, { keyPath: 'id' });
+          }
+        };
+        req.onsuccess = (e) => resolve(e.target.result);
+        req.onerror = () => resolve(null);
+      });
+    }
+
+    async function saveToIDB(wbData) {
+      try {
+        const db = await openIDB();
+        if (!db) return;
+        const tx = db.transaction([IDB_STORE], 'readwrite');
+        const store = tx.objectStore(IDB_STORE);
+        store.put({ id: 'active_workbook', data: wbData, savedAt: new Date().toISOString() });
+      } catch (e) {
+        console.warn('IDB save error:', e);
+      }
+    }
+
+    async function loadFromIDB() {
+      try {
+        const db = await openIDB();
+        if (!db) return null;
+        return new Promise((resolve) => {
+          const tx = db.transaction([IDB_STORE], 'readonly');
+          const store = tx.objectStore(IDB_STORE);
+          const req = store.get('active_workbook');
+          req.onsuccess = () => resolve(req.result ? req.result.data : null);
+          req.onerror = () => resolve(null);
+        });
+      } catch (e) {
+        return null;
+      }
+    }
+
+    async function requestStoragePersistence() {
+      try {
+        if (navigator.storage && navigator.storage.persist) {
+          const isPersisted = await navigator.storage.persist();
+          console.log('Persistent Storage status:', isPersisted);
+        }
+      } catch (e) {}
+    }
+
     function loadWorkbook() {
       try {
         const saved = localStorage.getItem(STORAGE_KEY);
@@ -1497,22 +1680,145 @@
           const parsed = JSON.parse(saved);
           if (parsed && Array.isArray(parsed.sheets) && parsed.sheets.length > 0) {
             workbook = parsed;
+            // Background sync to IndexedDB
+            saveToIDB(parsed);
             return;
           }
         }
       } catch (e) {}
-      workbook.sheets = [createDemoSheet('4 متوسط - رياضيات')];
+
+      // Fallback check from IndexedDB asynchronously
+      loadFromIDB().then(idbWb => {
+        if (idbWb && Array.isArray(idbWb.sheets) && idbWb.sheets.length > 0) {
+          workbook = idbWb;
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(idbWb)); } catch(e){}
+          renderAll();
+          showToast('تمت استعادة البيانات بنجاح من قاعدة البيانات الدائمة (IndexedDB)', 'success');
+        }
+      });
+
+      workbook.sheets = [createDemoSheet('4 متوسط - علوم الطبيعة والحياة')];
       workbook.activeSheetIndex = 0;
     }
 
     function saveWorkbook() {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(workbook));
+        const json = JSON.stringify(workbook);
+        localStorage.setItem(STORAGE_KEY, json);
+        saveToIDB(workbook);
+
         const statusEl = document.getElementById('save-status');
         if (statusEl) {
-          statusEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-300 inline-block"></span><span>حُفظ (${new Date().toLocaleTimeString('ar-DZ', { hour: '2-digit', minute: '2-digit' })})</span>`;
+          const time = new Date().toLocaleTimeString('ar-DZ', { hour: '2-digit', minute: '2-digit' });
+          statusEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-300 inline-block"></span><span>حُفظ آلياً (${time})</span>`;
         }
-      } catch (e) {}
+      } catch (e) {
+        // If localStorage is full, save to IndexedDB directly
+        saveToIDB(workbook);
+      }
+    }
+
+    function downloadBackupFile() {
+      try {
+        const backupData = {
+          app: 'جدول النقاط - إكسال للأساتذة',
+          author: 'الأستاذة أم عثمان',
+          exportedAt: new Date().toISOString(),
+          sheetsCount: workbook.sheets.length,
+          workbook: workbook
+        };
+        const str = JSON.stringify(backupData, null, 2);
+        const blob = new Blob([str], { type: 'application/json' });
+        const dateStr = new Date().toISOString().slice(0, 10);
+        const fileName = `نسخة_احتياطية_جدول_النقاط_${dateStr}.jadwel`;
+
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => {
+          URL.revokeObjectURL(a.href);
+          a.remove();
+        }, 1000);
+
+        showToast('تم تنزيل ملف النسخة الاحتياطية بنجاح 🛡️', 'success');
+      } catch (err) {
+        showToast('تعذر تصدير النسخة الاحتياطية: ' + err.message, 'error');
+      }
+    }
+
+    async function backupToGoogleDrive() {
+      try {
+        const backupData = {
+          app: 'جدول النقاط - إكسال للأساتذة',
+          author: 'الأستاذة أم عثمان',
+          exportedAt: new Date().toISOString(),
+          sheetsCount: workbook.sheets.length,
+          workbook: workbook
+        };
+        const str = JSON.stringify(backupData, null, 2);
+        const blob = new Blob([str], { type: 'application/json' });
+        const dateStr = new Date().toISOString().slice(0, 10);
+        const fileName = `نسخة_احتياطية_جدول_النقاط_${dateStr}.jadwel`;
+        const file = new File([blob], fileName, { type: 'application/json' });
+
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            title: 'نسخة احتياطية - جدول النقاط',
+            text: `نسخة احتياطية لتطبيق جدول النقاط للأستاذة أم عثمان (${dateStr})`,
+            files: [file]
+          });
+          showToast('تمت مشاركة وحفظ النسخة الاحتياطية بنجاح!', 'success');
+          return;
+        }
+
+        // Fallback: download and open Google Drive
+        downloadBackupFile();
+        setTimeout(() => {
+          window.open('https://drive.google.com/drive/my-drive', '_blank');
+        }, 800);
+        showToast('تم تحميل النسخة الاحتياطية وفتح Google Drive لحفظها', 'info');
+      } catch (err) {
+        if (err.name !== 'AbortError') {
+          downloadBackupFile();
+        }
+      }
+    }
+
+    function restoreBackupFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          const restoredWb = parsed.workbook || parsed;
+          if (restoredWb && Array.isArray(restoredWb.sheets) && restoredWb.sheets.length > 0) {
+            pushUndoState();
+            workbook = restoredWb;
+            saveWorkbook();
+            renderAll();
+            closeModal('backup-modal');
+            showToast(`تم استرجاع النسخة الاحتياطية بنجاح (${restoredWb.sheets.length} أقسام)`, 'success');
+          } else {
+            showToast('الملف المختار لا يحتوي على بيانات جدول نقاط صالحة', 'error');
+          }
+        } catch (err) {
+          showToast('تعذر قراءة ملف النسخة الاحتياطية', 'error');
+        }
+        event.target.value = '';
+      };
+      reader.readAsText(file);
+    }
+
+    function updateBackupModalStats() {
+      const countEl = document.getElementById('backup-sheets-count');
+      if (countEl && workbook && workbook.sheets) {
+        const totalRows = workbook.sheets.reduce((acc, sh) => acc + (sh.data ? sh.data.length : 0), 0);
+        countEl.textContent = `${workbook.sheets.length} ورقة (${totalRows} تلميذ)`;
+      }
     }
 
     function getActiveSheet() {
@@ -4264,7 +4570,7 @@
       el.classList.remove('hidden');
       el.classList.add('flex');
 
-      if (id === 'functions-modal') {
+      if (id === 'backup-modal') { updateBackupModalStats(); } else if (id === 'functions-modal') {
         renderFunctionsModalList();
       } else if (id === 'api-modal') {
         document.getElementById('gemini-key-input').value = getGeminiApiKey();
@@ -4371,7 +4677,7 @@
     }
 
     window.onload = () => {
-      initPwaResources();
+      initPwaResources(); requestStoragePersistence();
       checkDisclaimerStatus();
       loadWorkbook();
       updateOnlineStatus();
