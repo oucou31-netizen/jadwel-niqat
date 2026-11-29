@@ -3919,7 +3919,7 @@
         } catch (errProxy) {
           console.warn('Cloudflare proxy error, trying direct API...', errProxy);
           // 2. خطة بديلة احتياطية في حال تعثر الخادم الوسيط
-          const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+          const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
           response = await fetchWithRetry(apiUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -4784,7 +4784,7 @@
         } catch (errProxy) {
           console.warn('Cloudflare proxy error, trying direct API...', errProxy);
           // 2. خطة بديلة احتياطية في حال تعثر الخادم الوسيط
-          const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+          const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
           response = await fetchWithRetry(apiUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
