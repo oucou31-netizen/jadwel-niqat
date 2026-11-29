@@ -89,8 +89,8 @@ jobs:
                   applicationId "dz.education.daftari"
                   minSdk 24
                   targetSdk 34
-                  versionCode 2
-                  versionName "1.0.1"
+                  versionCode 3
+                  versionName "1.0.2"
               }
               buildTypes {
                   release {
@@ -123,6 +123,9 @@ jobs:
               <uses-permission android:name="android.permission.RECORD_AUDIO" />
               <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
               <uses-permission android:name="android.permission.VIBRATE" />
+              <uses-permission android:name="android.permission.CAMERA" />
+              <uses-feature android:name="android.hardware.camera" android:required="false" />
+              <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
               <application
                   android:allowBackup="true"
                   android:icon="@mipmap/ic_launcher"
@@ -201,6 +204,8 @@ jobs:
           import androidx.appcompat.app.AppCompatActivity;
           import androidx.core.app.ActivityCompat;
           import androidx.core.content.ContextCompat;
+          import java.util.ArrayList;
+          import java.util.List;
           import java.io.File;
           import java.io.FileOutputStream;
           import java.io.OutputStream;
@@ -258,10 +263,24 @@ jobs:
                           runOnUiThread(() -> {
                               if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
                                   pendingPermissionRequest = request;
-                                  if (ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                                  List<String> needed = new ArrayList<>();
+                                  for (String r : request.getResources()) {
+                                      if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r)) {
+                                          if (ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                                              needed.add(Manifest.permission.RECORD_AUDIO);
+                                          }
+                                      }
+                                      if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r)) {
+                                          if (ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+                                              needed.add(Manifest.permission.CAMERA);
+                                          }
+                                      }
+                                  }
+                                  if (needed.isEmpty()) {
                                       request.grant(request.getResources());
+                                      pendingPermissionRequest = null;
                                   } else {
-                                      ActivityCompat.requestPermissions(MainActivity.this, new String[]{Manifest.permission.RECORD_AUDIO}, PERMISSION_REQUEST_CODE);
+                                      ActivityCompat.requestPermissions(MainActivity.this, needed.toArray(new String[0]), PERMISSION_REQUEST_CODE);
                                   }
                               }
                           });
@@ -328,17 +347,35 @@ jobs:
               }
 
               private void requestAppPermissions() {
+                  List<String> list = new ArrayList<>();
                   if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-                      ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.RECORD_AUDIO}, PERMISSION_REQUEST_CODE);
+                      list.add(Manifest.permission.RECORD_AUDIO);
+                  }
+                  if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+                      list.add(Manifest.permission.CAMERA);
+                  }
+                  if (!list.isEmpty()) {
+                      ActivityCompat.requestPermissions(this, list.toArray(new String[0]), PERMISSION_REQUEST_CODE);
                   }
               }
 
               @Override
               public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
                   super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-                  if (requestCode == PERMISSION_REQUEST_CODE && grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                  if (requestCode == PERMISSION_REQUEST_CODE) {
                       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP && pendingPermissionRequest != null) {
-                          pendingPermissionRequest.grant(pendingPermissionRequest.getResources());
+                          boolean anyGranted = false;
+                          for (int res : grantResults) {
+                              if (res == PackageManager.PERMISSION_GRANTED) {
+                                  anyGranted = true;
+                                  break;
+                              }
+                          }
+                          if (anyGranted) {
+                              pendingPermissionRequest.grant(pendingPermissionRequest.getResources());
+                          } else {
+                              pendingPermissionRequest.deny();
+                          }
                           pendingPermissionRequest = null;
                       }
                   }
@@ -432,8 +469,8 @@ jobs:
         uses: softprops/action-gh-release@v2
         if: github.ref == 'refs/heads/main'
         with:
-          tag_name: v1.0.1
-          name: "دفتر التنقيط الرقمي للأستاذ - تطبيق أندرويد المستقل v1.0.1"
+          tag_name: v1.0.2
+          name: "دفتر التنقيط الرقمي للأستاذ - تطبيق أندرويد المستقل v1.0.2"
           body: |
             ### 📱 تطبيق أندرويد المستقل بالكامل (Standalone APK)
             تطبيق **«دفتر التنقيط الرقمي للأستاذ»** مهيأ للعمل بشكل مستقل 100% وبدون إنترنت على هواتف أندرويد.
