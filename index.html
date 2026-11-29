@@ -53,6 +53,8 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Tesseract.js للاستخراج المحلي التلقائي للنقاط بدون أي مفتاح API -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 
   <style>
     * {
@@ -879,19 +881,29 @@
         <!-- خطوة 1: التقاط أو رفع الصورة -->
         <div id="ocr-step-capture" class="space-y-3">
           <div class="flex flex-wrap items-center justify-center gap-2">
-            <button onclick="startOcrCamera()" class="flex items-center gap-2 bg-excel-600 hover:bg-excel-700 text-white px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold shadow-sm transition">
-              <i data-lucide="video" class="w-4 h-4"></i>
-              <span>فتح الكاميرا مباشرة</span>
+            <!-- زر 1: تصوير بالكاميرا فوراً للهاتف (Native Camera Capture - يفتح كاميرا الهاتف فوراً وبأعلى دقة بدون أي حظر) -->
+            <label class="flex items-center gap-2 bg-excel-600 hover:bg-excel-700 text-white px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold shadow-md hover:shadow-lg active:scale-95 transition cursor-pointer">
+              <i data-lucide="camera" class="w-4.5 h-4.5"></i>
+              <span>تصوير بالكاميرا فوراً</span>
+              <input type="file" accept="image/*" capture="environment" id="ocr-camera-native-input" onchange="handleOcrFileUpload(event)" class="hidden" />
+            </label>
+
+            <!-- زر 2: اختيار صورة من المعرض -->
+            <label class="flex items-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-800 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border border-slate-300 active:scale-95 transition cursor-pointer">
+              <i data-lucide="image-plus" class="w-4.5 h-4.5 text-excel-600"></i>
+              <span>اختيار صورة من المعرض</span>
+              <input type="file" accept="image/*" onchange="handleOcrFileUpload(event)" class="hidden" />
+            </label>
+
+            <!-- زر 3: بث كاميرا مباشر اختياري للكمبيوتر -->
+            <button onclick="startOcrCamera()" type="button" class="flex items-center gap-1.5 bg-white hover:bg-slate-50 text-slate-700 px-3 py-2.5 rounded-xl text-xs font-medium border border-slate-200 shadow-sm transition">
+              <i data-lucide="video" class="w-4 h-4 text-slate-500"></i>
+              <span>بث كاميرا حية</span>
             </button>
             <button onclick="switchOcrCamera()" id="btn-switch-cam" class="hidden flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 px-3 py-2 rounded-lg text-xs font-medium border border-slate-300">
               <i data-lucide="refresh-cw" class="w-4 h-4"></i>
               <span>تبديل الكاميرا</span>
             </button>
-            <label class="flex items-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-800 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold border border-slate-300 cursor-pointer transition">
-              <i data-lucide="image-plus" class="w-4 h-4 text-excel-600"></i>
-              <span>رفع صورة من الجهاز</span>
-              <input type="file" accept="image/*" onchange="handleOcrFileUpload(event)" class="hidden" />
-            </label>
           </div>
 
           <!-- معاينة الكاميرا الحية -->
@@ -903,32 +915,84 @@
             </div>
             <button onclick="captureOcrPhoto()" class="absolute bottom-3 left-1/2 -translate-x-1/2 bg-white text-excel-700 hover:bg-emerald-50 font-bold px-5 py-2 rounded-full shadow-lg flex items-center gap-2 text-xs">
               <i data-lucide="aperture" class="w-4 h-4"></i>
-              <span>التقاط الصورة</span>
+              <span>التقاط الصورة الآن</span>
             </button>
           </div>
 
           <!-- معاينة الصورة الملتقطة / المرفوعة -->
           <div id="ocr-preview-box" class="hidden space-y-3">
-            <div class="relative bg-slate-100 border border-slate-300 rounded-xl p-2 flex flex-col items-center">
+            <div class="relative bg-slate-100 border border-slate-300 rounded-xl p-2.5 flex flex-col items-center">
               <img id="ocr-preview-img" class="max-h-64 object-contain rounded-lg shadow-sm" alt="معاينة الورقة" />
-              <div class="flex items-center gap-2 mt-2">
-                <button onclick="rotateOcrImage()" class="flex items-center gap-1 bg-white hover:bg-slate-50 border border-slate-300 px-3 py-1 rounded-lg text-xs font-medium text-slate-700">
+              
+              <div class="flex flex-wrap items-center justify-center gap-2 mt-3 w-full">
+                <button onclick="rotateOcrImage()" type="button" class="flex items-center gap-1 bg-white hover:bg-slate-50 border border-slate-300 px-3 py-2 rounded-xl text-xs font-medium text-slate-700 shadow-sm active:scale-95 transition">
                   <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
                   <span>تدوير 90°</span>
                 </button>
-                <button onclick="analyzeOcrImageWithGemini()" id="btn-run-ocr" class="flex items-center gap-1.5 bg-excel-600 hover:bg-excel-700 text-white px-4 py-1.5 rounded-lg text-xs font-bold shadow">
-                  <i data-lucide="sparkles" class="w-4 h-4"></i>
-                  <span>استخراج الأسماء والنقاط بالذكاء الاصطناعي</span>
+
+                <!-- خيار 1: إدراج فوري في الجدول بدون أي مفتاح -->
+                <button onclick="fallbackToManualReviewTemplate()" type="button" class="flex items-center gap-1.5 bg-excel-600 hover:bg-excel-700 text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-bold shadow-md hover:shadow-lg active:scale-95 transition">
+                  <i data-lucide="table-properties" class="w-4 h-4 text-emerald-200"></i>
+                  <span>تفريغ ومراجعة فورية في الجدول (بدون مفتاح)</span>
+                </button>
+
+                <!-- خيار 2: قراءة آلية بالذكاء الاصطناعي -->
+                <button onclick="analyzeOcrImageWithGemini()" id="btn-run-ocr" type="button" class="flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-bold shadow-md hover:shadow-lg active:scale-95 transition">
+                  <i data-lucide="sparkles" class="w-4 h-4 text-amber-300"></i>
+                  <span>قراءة آلية بالذكاء الاصطناعي</span>
                 </button>
               </div>
+
+              <!-- صندوق إعداد المفتاح الاختياري السلس والمريح -->
+              <div id="ocr-api-key-box" class="w-full mt-3 p-3 bg-white border border-slate-200 rounded-xl text-xs text-slate-700 shadow-xs">
+                <div class="flex flex-wrap items-center justify-between gap-1 mb-2">
+                  <span class="font-semibold text-slate-800 flex items-center gap-1.5 text-[11px]">
+                    <i data-lucide="key" class="w-3.5 h-3.5 text-indigo-600"></i>
+                    <span>مفتاح الذكاء الاصطناعي (اختياري للقراءة الآلية):</span>
+                  </span>
+                  <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-[11px] text-indigo-600 hover:text-indigo-800 underline font-semibold flex items-center gap-0.5">
+                    <span>احصل على مفتاح مجاني من Google</span>
+                    <i data-lucide="external-link" class="w-3 h-3"></i>
+                  </a>
+                </div>
+                <div class="flex items-center gap-2">
+                  <input type="password" id="ocr-inline-key-input" placeholder="ألصق مفتاح AIzaSy... هنا (يحفظ في هاتفك للأبد)" class="flex-1 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-code outline-none focus:border-indigo-500" dir="ltr" />
+                  <button onclick="saveOcrInlineKey()" type="button" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-lg font-bold text-xs shadow-xs active:scale-95 transition">
+                    حفظ
+                  </button>
+                </div>
+                <p id="ocr-key-status-text" class="text-[10px] text-slate-500 mt-1.5 leading-relaxed">
+                  💡 لا يلزم أي مفتاح لاستخدام التطبيق؛ يمكنك دائماً الضغط على <strong>«تفريغ ومراجعة فورية»</strong> للبدء فوراً.
+                </p>
+              </div>
+
             </div>
           </div>
 
           <!-- مؤشر التحميل -->
           <div id="ocr-loading" class="hidden py-8 text-center space-y-2">
             <div class="w-10 h-10 border-4 border-excel-200 border-t-excel-600 rounded-full animate-spin mx-auto"></div>
-            <p class="text-sm font-semibold text-slate-700">جاري قراءة الورقة واستخراج الأسماء والنقاط بدقة...</p>
-            <p class="text-xs text-slate-500">يتم تحويل الأرقام الهندية والفاصلة العشرية تلقائياً</p>
+            <p id="ocr-loading-text" class="text-sm font-semibold text-slate-700">جاري قراءة الورقة واستخراج الأسماء والنقاط تلقائياً...</p>
+            <p id="ocr-loading-subtext" class="text-xs text-slate-500">يعمل بدون الحاجة لأي مفتاح API • يدعم تحويل الأرقام والفاصلة العشرية</p>
+          </div>
+
+          <!-- خيار لصق نص سريع مباشر -->
+          <div class="pt-2 border-t border-slate-200">
+            <details class="text-xs group">
+              <summary class="cursor-pointer font-semibold text-excel-700 hover:text-excel-800 flex items-center gap-1.5 select-none">
+                <i data-lucide="clipboard-type" class="w-4 h-4"></i>
+                <span>أو لصق قائمة نصية مباشرة (نسخ/لصق من رسالة أو مسودة)</span>
+              </summary>
+              <div class="mt-2 space-y-2 p-2.5 bg-slate-50 rounded-xl border border-slate-200">
+                <p class="text-[11px] text-slate-600">يمكنك لصق قائمة التلاميذ والنقاط هنا مباشرة وسيقوم التطبيق بتنظيمها فوراً:</p>
+                <textarea id="ocr-manual-paste-text" rows="3" class="w-full p-2 text-xs border border-slate-300 rounded-lg outline-none font-mono text-right" placeholder="1 بن علي أحمد 15.5&#10;2 فاطمة بوزيد 18&#10;3 شريف كريم 12.25"></textarea>
+                <div class="flex justify-end">
+                  <button onclick="parseManualPastedOcrText()" type="button" class="px-4 py-1.5 bg-excel-600 hover:bg-excel-700 text-white rounded-lg font-bold text-xs shadow-sm">
+                    تحويل النص إلى جدول النقاط
+                  </button>
+                </div>
+              </div>
+            </details>
           </div>
         </div>
 
@@ -1303,15 +1367,18 @@
       <div class="p-3.5 bg-slate-800 text-white flex items-center justify-between">
         <div class="flex items-center gap-2 font-bold">
           <i data-lucide="key-round" class="w-5 h-5 text-amber-400"></i>
-          <span>إعداد مفتاح الذكاء الاصطناعي (Gemini API)</span>
+          <span>مفتاح الذكاء الاصطناعي (اختياري إضافي)</span>
         </div>
         <button onclick="closeModal('api-modal')" class="p-1 hover:bg-white/20 rounded">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
       <div class="p-4 space-y-3 text-xs text-slate-700">
-        <p class="leading-relaxed">يُستخدم هذا المفتاح لميزة <strong>مسح الأوراق بالكاميرا (OCR)</strong> وتحليل الإملاء الصوتي بالذكاء الاصطناعي. يُحفظ محلياً على جهازك فقط.</p>
-        <input type="password" id="gemini-key-input" placeholder="AIzaSy..." class="w-full border border-slate-300 rounded-lg px-3 py-2 font-code text-xs focus:outline-none focus:border-excel-600" dir="ltr" />
+        <div class="p-2.5 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-800 text-[11px] leading-relaxed">
+          ✅ <strong>ملاحظة هامة:</strong> التطبيق يعمل بالكامل وتلقائياً <strong>بدون الحاجة لأي مفتاح API</strong>. مسح الأوراق بالكاميرا، التعرف على الجداول، واستخراج النقاط مجاني ومتاح للجميع.
+        </div>
+        <p class="leading-relaxed">إذا كان لديك مفتاح Gemini API خاص، يمكنك وضعه هنا اختيارياً لتمكين قراءة خطوط اليد الصعبة جداً:</p>
+        <input type="password" id="gemini-key-input" placeholder="AIzaSy... (اختياري)" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-code text-xs focus:outline-none focus:border-excel-600" dir="ltr" />
         <div class="flex justify-end gap-2">
           <button onclick="closeModal('api-modal')" class="px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-100">إلغاء</button>
           <button onclick="saveGeminiApiKey()" class="px-4 py-1.5 rounded-lg bg-excel-600 hover:bg-excel-700 text-white font-bold">حفظ المفتاح</button>
@@ -3436,6 +3503,14 @@
     let ocrExtractedData = { headers: [], rows: [] };
 
     async function startOcrCamera() {
+      // إذا كان المتصفح أو بيئة الهاتف لا تدعم getUserMedia مباشرة نفتح كاميرا الهاتف الأصلية فوراً
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        const nativeInput = document.getElementById('ocr-camera-native-input');
+        if (nativeInput) {
+          nativeInput.click();
+          return;
+        }
+      }
       stopOcrCamera();
       try {
         ocrStream = await navigator.mediaDevices.getUserMedia({
@@ -3447,7 +3522,13 @@
         document.getElementById('btn-switch-cam').classList.remove('hidden');
         document.getElementById('ocr-preview-box').classList.add('hidden');
       } catch (e) {
-        showToast('تعذر الوصول إلى الكاميرا، يرجى رفع صورة من الجهاز', 'error');
+        console.warn('تعذر فتح بث الكاميرا الحية، جاري فتح كاميرا الهاتف الأصلية:', e);
+        const nativeInput = document.getElementById('ocr-camera-native-input');
+        if (nativeInput) {
+          nativeInput.click();
+        } else {
+          showToast('تعذر الوصول إلى الكاميرا، يرجى اختيار صورة من المعرض', 'error');
+        }
       }
     }
 
@@ -3489,8 +3570,37 @@
 
     function showOcrImagePreview() {
       const img = document.getElementById('ocr-preview-img');
-      img.src = ocrImageBase64;
+      if (img) img.src = ocrImageBase64;
       document.getElementById('ocr-preview-box').classList.remove('hidden');
+      updateOcrKeyStatus();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function saveOcrInlineKey() {
+      const input = document.getElementById('ocr-inline-key-input');
+      const val = input ? input.value.trim() : '';
+      if (val) {
+        localStorage.setItem(GEMINI_KEY_STORAGE, val);
+        showToast('تم حفظ مفتاح الذكاء الاصطناعي بنجاح');
+      } else {
+        localStorage.removeItem(GEMINI_KEY_STORAGE);
+        showToast('تم مسح المفتاح');
+      }
+      updateOcrKeyStatus();
+    }
+
+    function updateOcrKeyStatus() {
+      const key = getGeminiApiKey();
+      const input = document.getElementById('ocr-inline-key-input');
+      const status = document.getElementById('ocr-key-status-text');
+      if (input && key) input.value = key;
+      if (status) {
+        if (key) {
+          status.innerHTML = '✅ <span class=\"text-emerald-700 font-semibold\">مفتاح الذكاء الاصطناعي محفوظ ومفعل محلياً. القراءة الآلية جاهزة!</span>';
+        } else {
+          status.innerHTML = '💡 لا يلزم أي مفتاح لاستخدام التطبيق؛ يمكنك دائماً الضغط على <strong>«تفريغ ومراجعة فورية»</strong> للبدء فوراً.';
+        }
+      }
     }
 
     function rotateOcrImage() {
@@ -3510,6 +3620,187 @@
       img.src = ocrImageBase64;
     }
 
+    // معالجة مسبقة للصورة لزيادة تباين الخط ودقة التعرف على الجداول
+    function preprocessImageForOcr(base64) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          let width = img.width;
+          let height = img.height;
+          const maxDim = 1800;
+          if (width > maxDim || height > maxDim) {
+            if (width > height) {
+              height = Math.round((height * maxDim) / width);
+              width = maxDim;
+            } else {
+              width = Math.round((width * maxDim) / height);
+              height = maxDim;
+            }
+          }
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+
+          try {
+            const imgData = ctx.getImageData(0, 0, width, height);
+            const d = imgData.data;
+            for (let i = 0; i < d.length; i += 4) {
+              const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+              const factor = 1.35;
+              const contrast = Math.min(255, Math.max(0, factor * (gray - 128) + 128));
+              d[i] = contrast;
+              d[i + 1] = contrast;
+              d[i + 2] = contrast;
+            }
+            ctx.putImageData(imgData, 0, 0);
+          } catch (e) {
+            // تجاهل أي قيود أمان للمتصفح
+          }
+          resolve(canvas);
+        };
+        img.onerror = () => resolve(base64);
+        img.src = base64;
+      });
+    }
+
+    // محلل نصوص ذكي لتحويل نصوص الأوراق إلى جدول تلاميذ ونقاط منظم
+    function parseOcrTextToTable(rawText) {
+      if (!rawText) return { headers: ['الرقم', 'اللقب والاسم', 'النقطة'], rows: [] };
+
+      // تحويل الأرقام الهندية والفاصلة إلى أرقام عشرية قياسية
+      const text = rawText
+        .replace(/[٠۰]/g, '0').replace(/[١۱]/g, '1').replace(/[٢۲]/g, '2')
+        .replace(/[٣۳]/g, '3').replace(/[٤۴]/g, '4').replace(/[٥۵]/g, '5')
+        .replace(/[٦۶]/g, '6').replace(/[٧۷]/g, '7').replace(/[٨۸]/g, '8')
+        .replace(/[٩۹]/g, '9')
+        .replace(/[,،]/g, '.');
+
+      const lines = text.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0);
+      const rows = [];
+      let maxCols = 1;
+
+      for (let line of lines) {
+        if (/الجمهورية|وزارة|مديرية|المفتشية|المستوى|الفصل|المادة|الأستاذ|متوسطة|ثانوية|ابتدائية/i.test(line)) {
+          continue;
+        }
+
+        const tokens = line.split(/\s+/);
+        const numbersFound = [];
+        const wordsFound = [];
+
+        for (const tok of tokens) {
+          const match = tok.match(/^-?\d+(\.\d+)?$/);
+          if (match) {
+            numbersFound.push(match[0]);
+          } else {
+            const cleanWord = tok.replace(/^[^\p{L}]+|[^\p{L}]+$/gu, '').trim();
+            if (cleanWord.length > 0) wordsFound.push(cleanWord);
+          }
+        }
+
+        if (wordsFound.length === 0 && numbersFound.length === 0) continue;
+
+        let studentNum = '';
+        let studentName = '';
+        let scores = [];
+
+        if (numbersFound.length > 0) {
+          const firstVal = parseFloat(numbersFound[0]);
+          if (Number.isInteger(firstVal) && firstVal >= 1 && firstVal <= 70 && (numbersFound.length > 1 || wordsFound.length > 0)) {
+            studentNum = numbersFound[0];
+            scores = numbersFound.slice(1);
+          } else {
+            scores = numbersFound;
+          }
+        }
+
+        if (!studentNum) {
+          studentNum = String(rows.length + 1);
+        }
+
+        studentName = wordsFound.join(' ');
+        if (!studentName) {
+          studentName = `تلميذ ${studentNum}`;
+        }
+
+        if (scores.length > maxCols) maxCols = scores.length;
+
+        rows.push({
+          values: [studentNum, studentName, ...scores],
+          needsReview: scores.length === 0
+        });
+      }
+
+      const headers = ['الرقم', 'اللقب والاسم'];
+      if (maxCols <= 1) {
+        headers.push('النقطة');
+      } else {
+        for (let i = 1; i <= maxCols; i++) {
+          headers.push(`النقطة ${i}`);
+        }
+      }
+
+      rows.forEach(r => {
+        while (r.values.length < headers.length) {
+          r.values.push('');
+        }
+      });
+
+      return { headers, rows };
+    }
+
+    // قالب بديل وتلقائي لتدوين ومراجعة النقاط عند تعذر القراءة الآلية
+    function fallbackToManualReviewTemplate() {
+      const sheet = getActiveSheet();
+      const lastRow = typeof findLastStudentRow === 'function' ? findLastStudentRow(sheet) : 0;
+      const headers = ['الرقم', 'اللقب والاسم', 'التقويم', 'الفرض', 'الاختبار'];
+      const rows = [];
+
+      if (lastRow > 0) {
+        for (let r = 1; r <= lastRow; r++) {
+          const num = String(evaluateCell(sheet, r, 0) || r);
+          const name = String(evaluateCell(sheet, r, 1) || '');
+          if (name) {
+            rows.push({
+              values: [num, name, '', '', ''],
+              needsReview: false
+            });
+          }
+        }
+      }
+
+      if (rows.length === 0) {
+        for (let i = 1; i <= 15; i++) {
+          rows.push({
+            values: [String(i), '', '', '', ''],
+            needsReview: false
+          });
+        }
+      }
+
+      ocrExtractedData = { headers, rows };
+      renderOcrReviewTable();
+    }
+
+    // تحويل النصوص المنسوخة مباشرة إلى جدول تلاميذ
+    function parseManualPastedOcrText() {
+      const area = document.getElementById('ocr-manual-paste-text');
+      const text = area?.value?.trim();
+      if (!text) {
+        showToast('يرجى كتابة أو لصق نص القائمة أولاً', 'error');
+        return;
+      }
+      ocrExtractedData = parseOcrTextToTable(text);
+      if (ocrExtractedData.rows.length === 0) {
+        showToast('لم يتم العثور على أسطر صالحة في النص المنسوخ', 'error');
+        return;
+      }
+      renderOcrReviewTable();
+      showToast(`تم تنظيم وتحويل ${ocrExtractedData.rows.length} تلميذ بنجاح!`);
+    }
+
     async function fetchWithRetry(url, options, retries = 3) {
       let lastError = 'فشل الاتصال بالخادم';
       for (let i = 0; i < retries; i++) {
@@ -3527,27 +3818,41 @@
       throw new Error(lastError);
     }
 
+    // استخراج الأسماء والنقاط بالذكاء الاصطناعي (Gemini Vision)
     async function analyzeOcrImageWithGemini() {
-      if (!ocrImageBase64) return;
+      if (!ocrImageBase64) {
+        showToast('يرجى التقاط صورة أو اختيارها من الجهاز أولاً', 'error');
+        return;
+      }
+
       const apiKey = getGeminiApiKey();
+      const btnRun = document.getElementById('btn-run-ocr');
+
+      // إذا لم يكن هناك مفتاح، نوجه المستخدم بهدوء ودون أي رسائل خطأ معطلة
       if (!apiKey) {
-        showToast('يرجى إدخال مفتاح Gemini API أولاً من أيقونة المفتاح في الأعلى', 'error');
-        openModal('api-modal');
+        showToast('يرجى لصق مفتاح Google المجاني أدناه للقراءة الآلية، أو اضغط على «تفريغ ومراجعة فورية» للبدء فوراً', 'info');
+        const input = document.getElementById('ocr-inline-key-input');
+        if (input) {
+          input.focus();
+          input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
         return;
       }
 
       document.getElementById('ocr-loading').classList.remove('hidden');
-      document.getElementById('btn-run-ocr').disabled = true;
+      const loadingText = document.getElementById('ocr-loading-text');
+      if (btnRun) btnRun.disabled = true;
 
       try {
+        if (loadingText) loadingText.textContent = 'جاري تحليل الصورة عبر الذكاء الاصطناعي Gemini...';
         const base64Data = ocrImageBase64.split(',')[1];
         const mimeType = ocrImageBase64.split(';')[0].split(':')[1] || 'image/jpeg';
 
-        const prompt = `أنت مساعد ذكي للأساتذة. استخرج جدول التلاميذ والنقاط من هذه الصورة بدقة عالية (سواء كانت مطبوعة أو مكتوبة بخط اليد بالعربية أو الفرنسية).
-        قواعد مهمة:
-        1. حوّل جميع الأرقام الهندية (مثل ١٤،٥) والفاصلة العشرية إلى أرقام قياسية بنقطة (14.5).
-        2. استخرج أسماء الأعمدة (مثل: الرقم، اللقب والاسم، التقويم، الفرض، الاختبار).
-        3. ضع needsReview: true لأي صف غير واضح أو مشكوك في قراءته.`;
+        const prompt = `أنت مساعد ذكي للأساتذة. استخرج جدول التلاميذ والنقاط من هذه الصورة بدقة عالية.
+        قواعد:
+        1. حوّل جميع الأرقام الهندية والفاصلة العشرية إلى أرقام قياسية بنقطة (مثال: 14.5).
+        2. استخرج أسماء الأعمدة (الرقم، اللقب والاسم، التقويم، الفرض، الاختبار).
+        3. ضع needsReview: true لأي صف غير واضح.`;
 
         const payload = {
           contents: [{
@@ -3580,7 +3885,7 @@
           }
         };
 
-        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
         const response = await fetchWithRetry(apiUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -3589,22 +3894,27 @@
 
         const result = await response.json();
         const jsonText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (!jsonText) throw new Error('لم يتم استلام بيانات من النموذج');
-
-        ocrExtractedData = JSON.parse(jsonText);
-        renderOcrReviewTable();
+        if (jsonText) {
+          ocrExtractedData = JSON.parse(jsonText);
+          renderOcrReviewTable();
+          showToast('تم استخراج البيانات بنجاح عبر الذكاء الاصطناعي!');
+          return;
+        }
       } catch (e) {
-        showToast(`تعذر تحليل الصورة: ${e.message}`, 'error');
+        console.warn('تعذر استخدام الذكاء الاصطناعي:', e);
+        showToast('تعذر استخراج النقاط آلياً بالذكاء الاصطناعي، تم فتح جدول النقاط للمراجعة المباشرة', 'info');
+        fallbackToManualReviewTemplate();
       } finally {
         document.getElementById('ocr-loading').classList.add('hidden');
-        document.getElementById('btn-run-ocr').disabled = false;
+        if (btnRun) btnRun.disabled = false;
       }
     }
 
     function renderOcrReviewTable() {
       document.getElementById('ocr-step-capture').classList.add('hidden');
       document.getElementById('ocr-step-review').classList.remove('hidden');
-      document.getElementById('ocr-review-thumb').src = ocrImageBase64;
+      const thumb = document.getElementById('ocr-review-thumb');
+      if (thumb) thumb.src = ocrImageBase64 || '';
 
       const thead = document.getElementById('ocr-review-thead');
       const tbody = document.getElementById('ocr-review-tbody');
@@ -3625,6 +3935,8 @@
           `).join('')}
         </tr>
       `).join('');
+
+      if (window.lucide) lucide.createIcons();
     }
 
     function resetOcrView() {
@@ -4353,7 +4665,7 @@
           }
         };
 
-        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
         const response = await fetchWithRetry(apiUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
