@@ -4348,105 +4348,116 @@
         return;
       }
 
-      const activeSheet = getActiveSheet();
-      const sheetName = (activeSheet && activeSheet.name) ? activeSheet.name.replace(/[\/?*[\]:]/g, '_') : 'جدول_النقاط';
-      const dateStr = new Date().toISOString().slice(0, 10);
-      const suggestedFileName = `${sheetName}_${dateStr}.xlsx`;
+      try {
+        const activeSheet = getActiveSheet();
+        const sheetName = (activeSheet && activeSheet.name) ? activeSheet.name.replace(/[\/?*[\]:]/g, '_') : 'جدول_النقاط';
+        const dateStr = new Date().toISOString().slice(0, 10);
+        const suggestedFileName = `${sheetName}_${dateStr}.xlsx`;
 
-      // بناء مصنف Excel الكامل بكافة الأوراق والمعادلات
-      const wb = XLSX.utils.book_new();
-      wb.Workbook = { Views: [{ RTL: true }] };
-      const usedNames = new Set();
+        // بناء مصنف Excel الكامل بكافة الأوراق والمعادلات
+        const wb = XLSX.utils.book_new();
+        wb.Workbook = { Views: [{ RTL: true }] };
+        const usedNames = new Set();
 
-      workbook.sheets.forEach(sheet => {
-        const wsData = [];
-        for (let r = 0; r < sheet.rows; r++) {
-          const rowArr = [];
-          let hasData = false;
-          for (let c = 0; c < sheet.cols; c++) {
-            const raw = sheet.data[r] ? sheet.data[r][c] : '';
-            if (raw !== '' && raw !== null && raw !== undefined) hasData = true;
-            if (typeof raw === 'string' && raw.startsWith('=')) {
-              const ev = evaluateCell(sheet, r, c);
-              rowArr.push({ t: typeof ev === 'number' ? 'n' : 's', v: ev, f: raw.slice(1) });
-            } else {
-              const num = Number(raw);
-              if (raw !== '' && !isNaN(num)) {
-                rowArr.push({ t: 'n', v: num });
+        workbook.sheets.forEach(sheet => {
+          const wsData = [];
+          const lastRow = Math.max(findLastStudentRow(sheet), 15);
+          for (let r = 0; r <= lastRow; r++) {
+            const rowArr = [];
+            let hasData = false;
+            for (let c = 0; c < sheet.cols; c++) {
+              const cell = sheet.cells ? sheet.cells[`${r}:${c}`] : null;
+              const raw = cell && cell.raw !== undefined ? cell.raw : '';
+              if (raw !== '' && raw !== null && raw !== undefined) hasData = true;
+              if (typeof raw === 'string' && raw.startsWith('=')) {
+                const ev = evaluateCell(sheet, r, c);
+                rowArr.push({ t: typeof ev === 'number' ? 'n' : 's', v: ev, f: raw.slice(1) });
               } else {
-                rowArr.push({ t: 's', v: String(raw) });
+                const num = Number(raw);
+                if (raw !== '' && !isNaN(num)) {
+                  rowArr.push({ t: 'n', v: num });
+                } else {
+                  rowArr.push({ t: 's', v: String(raw ?? '') });
+                }
               }
             }
+            if (hasData || r <= 15) wsData.push(rowArr);
           }
-          if (hasData || r < 15) wsData.push(rowArr);
+
+          const ws = XLSX.utils.aoa_to_sheet(wsData);
+          ws['!views'] = [{ rightToLeft: (sheet.dir || 'rtl') === 'rtl' }];
+          if (sheet.colWidths) {
+            ws['!cols'] = Array.from({ length: sheet.cols }, (_, c) => ({
+              wpx: sheet.colWidths[c] || 95
+            }));
+          }
+
+          let baseName = sheet.name.replace(/[\/?*[\]:]/g, '_').slice(0, 31) || 'Sheet';
+          let uniqueName = baseName;
+          let suffix = 2;
+          while (usedNames.has(uniqueName)) {
+            const sufStr = `_${suffix++}`;
+            uniqueName = baseName.slice(0, 31 - sufStr.length) + sufStr;
+          }
+          usedNames.add(uniqueName);
+          XLSX.utils.book_append_sheet(wb, ws, uniqueName);
+        });
+
+        const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+        const blob = new Blob([wbout], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+
+        // 1. استخدام File System Access API (متصفحات الحاسوب وبعض أجهزة أندرويد الحديثة لاختيار مجلد الحفظ)
+        if (window.showSaveFilePicker) {
+          try {
+            const handle = await window.showSaveFilePicker({
+              suggestedName: suggestedFileName,
+              types: [{
+                description: 'ملف جدول النقاط',
+                accept: { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'] }
+              }]
+            });
+            const writable = await handle.createWritable();
+            await writable.write(blob);
+            await writable.close();
+            showToast('تم تخزين الملف في المكان المحدد بنجاح ✅', 'success');
+            return;
+          } catch (err) {
+            if (err.name === 'AbortError') return; // المستخدم ألغى الاختيار
+          }
         }
 
-        const ws = XLSX.utils.aoa_to_sheet(wsData);
-        ws['!views'] = [{ rightToLeft: (sheet.dir || 'rtl') === 'rtl' }];
-        ws['!cols'] = Array.from({ length: sheet.cols }, (_, c) => ({
-          wpx: sheet.colWidths[c] || 95
-        }));
-
-        let baseName = sheet.name.replace(/[\/?*[\]:]/g, '_').slice(0, 31) || 'Sheet';
-        let uniqueName = baseName;
-        let suffix = 2;
-        while (usedNames.has(uniqueName)) {
-          const sufStr = `_${suffix++}`;
-          uniqueName = baseName.slice(0, 31 - sufStr.length) + sufStr;
+        // 2. استخدام Web Share API (على أندرويد يفتح قائمة خيارات الحفظ في الهاتف أو Google Drive)
+        if (navigator.canShare) {
+          try {
+            const file = new File([blob], suggestedFileName, { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+            if (navigator.canShare({ files: [file] })) {
+              await navigator.share({
+                title: 'تخزين الملف في الهاتف',
+                files: [file]
+              });
+              showToast('تم تخزين الملف بنجاح ✅', 'success');
+              return;
+            }
+          } catch (err) {
+            if (err.name === 'AbortError') return;
+          }
         }
-        usedNames.add(uniqueName);
-        XLSX.utils.book_append_sheet(wb, ws, uniqueName);
-      });
 
-      const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
-      const blob = new Blob([wbout], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-
-      // 1. استخدام File System Access API لاختيار مجلد ومكان التخزين مباشرة
-      if (window.showSaveFilePicker) {
-        try {
-          const handle = await window.showSaveFilePicker({
-            suggestedName: suggestedFileName,
-            types: [{
-              description: 'ملف جدول النقاط',
-              accept: { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'] }
-            }]
-          });
-          const writable = await handle.createWritable();
-          await writable.write(blob);
-          await writable.close();
-          showToast('تم تخزين الملف في المكان المحدد بنجاح ✅', 'success');
-          return;
-        } catch (err) {
-          if (err.name === 'AbortError') return; // المستخدم ألغى الاختيار
-        }
+        // 3. التنزيل المباشر في مجلد التنزيلات بالهاتف
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = suggestedFileName;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => {
+          URL.revokeObjectURL(a.href);
+          a.remove();
+        }, 1000);
+        showToast('تم تخزين الملف في الهاتف بنجاح 📁', 'success');
+      } catch (e) {
+        console.error('Error saving file:', e);
+        showToast('حدث خطأ أثناء تخزين الملف: ' + (e.message || ''), 'error');
       }
-
-      // 2. استخدام Web Share API (على أندرويد يفتح قائمة اختيار الحفظ في الجهاز أو Drive)
-      const file = new File([blob], suggestedFileName, { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        try {
-          await navigator.share({
-            title: 'تخزين الملف في الهاتف',
-            files: [file]
-          });
-          showToast('تم تخزين الملف بنجاح ✅', 'success');
-          return;
-        } catch (err) {
-          if (err.name === 'AbortError') return;
-        }
-      }
-
-      // 3. التنزيل القياسي المباشر في مجلد التنزيلات بالهاتف
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = suggestedFileName;
-      document.body.appendChild(a);
-      a.click();
-      setTimeout(() => {
-        URL.revokeObjectURL(a.href);
-        a.remove();
-      }, 1000);
-      showToast('تم تخزين الملف في الهاتف بنجاح 📁', 'success');
     }
 
     function exportToCSV() {
