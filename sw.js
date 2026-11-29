@@ -1,7 +1,8 @@
-const CACHE_NAME = 'jadwel-niqat-v25';
+const CACHE_NAME = 'jadwel-niqat-v26';
 const PRECACHE_URLS = [
   './',
   './index.html',
+  './xlsx.full.min.js',
   './manifest.json',
   './app-logo.png?v=25',
   './app-logo-192.png?v=25',

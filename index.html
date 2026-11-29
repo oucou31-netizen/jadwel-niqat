@@ -48,7 +48,7 @@
   </script>
 
   <!-- SheetJS (xlsx) لاستيراد وتصدير ملفات Excel الحقيقية -->
-  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <script src="./xlsx.full.min.js"></script>
   <!-- QRCode.js لتوليد رمز QR الحقيقي -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <!-- Lucide Icons -->
@@ -4663,56 +4663,16 @@
           XLSX.utils.book_append_sheet(wb, ws, uniqueName);
         });
 
-        const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
-        const blob = new Blob([wbout], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-
-        // 1. استخدام File System Access API (متصفحات الحاسوب وبعض أجهزة أندرويد الحديثة لاختيار مجلد الحفظ)
-        if (window.showSaveFilePicker) {
-          try {
-            const handle = await window.showSaveFilePicker({
-              suggestedName: suggestedFileName,
-              types: [{
-                description: 'ملف جدول النقاط',
-                accept: { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'] }
-              }]
-            });
-            const writable = await handle.createWritable();
-            await writable.write(blob);
-            await writable.close();
-            showToast('تم تخزين الملف في المكان المحدد بنجاح ✅', 'success');
-            return;
-          } catch (err) {
-            if (err.name === 'AbortError') return; // المستخدم ألغى الاختيار
-          }
+        // 1. إذا كان التطبيق يعمل داخل تطبيق أندرويد المستقل (Native Android Interface)
+        if (window.Android && typeof window.Android.saveFile === 'function') {
+          const base64 = XLSX.write(wb, { bookType: 'xlsx', type: 'base64' });
+          window.Android.saveFile(base64, suggestedFileName, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+          showToast('تم تخزين الملف في مجلد التنزيلات (Downloads) بالهاتف بنجاح 📁', 'success');
+          return;
         }
 
-        // 2. استخدام Web Share API (على أندرويد يفتح قائمة خيارات الحفظ في الهاتف أو Google Drive)
-        if (navigator.canShare) {
-          try {
-            const file = new File([blob], suggestedFileName, { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-            if (navigator.canShare({ files: [file] })) {
-              await navigator.share({
-                title: 'تخزين الملف في الهاتف',
-                files: [file]
-              });
-              showToast('تم تخزين الملف بنجاح ✅', 'success');
-              return;
-            }
-          } catch (err) {
-            if (err.name === 'AbortError') return;
-          }
-        }
-
-        // 3. التنزيل المباشر في مجلد التنزيلات بالهاتف
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = suggestedFileName;
-        document.body.appendChild(a);
-        a.click();
-        setTimeout(() => {
-          URL.revokeObjectURL(a.href);
-          a.remove();
-        }, 1000);
+        // 2. التنزيل المباشر الموثوق بنقرة واحدة عبر محرك XLSX المعتمد
+        XLSX.writeFile(wb, suggestedFileName);
         showToast('تم تخزين الملف في الهاتف بنجاح 📁', 'success');
       } catch (e) {
         console.error('Error saving file:', e);
