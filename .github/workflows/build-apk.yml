@@ -178,22 +178,32 @@ jobs:
           package dz.education.daftari;
 
           import android.Manifest;
+          import android.content.ContentValues;
+          import android.content.Context;
           import android.content.Intent;
           import android.content.pm.PackageManager;
           import android.net.Uri;
           import android.os.Build;
           import android.os.Bundle;
+          import android.os.Environment;
+          import android.provider.MediaStore;
+          import android.util.Base64;
+          import android.webkit.JavascriptInterface;
           import android.webkit.PermissionRequest;
           import android.webkit.ValueCallback;
           import android.webkit.WebChromeClient;
           import android.webkit.WebSettings;
           import android.webkit.WebView;
           import android.webkit.WebViewClient;
+          import android.widget.Toast;
           import androidx.annotation.NonNull;
           import androidx.annotation.Nullable;
           import androidx.appcompat.app.AppCompatActivity;
           import androidx.core.app.ActivityCompat;
           import androidx.core.content.ContextCompat;
+          import java.io.File;
+          import java.io.FileOutputStream;
+          import java.io.OutputStream;
 
           public class MainActivity extends AppCompatActivity {
               private static final int PERMISSION_REQUEST_CODE = 1001;
@@ -225,6 +235,9 @@ jobs:
                   settings.setSupportZoom(true);
                   settings.setBuiltInZoomControls(true);
                   settings.setDisplayZoomControls(false);
+
+                  // Native Android JavaScript Interface for saving files
+                  webView.addJavascriptInterface(new WebAppInterface(this), "Android");
 
                   webView.setWebViewClient(new WebViewClient() {
                       @Override
@@ -268,6 +281,50 @@ jobs:
                           return true;
                       }
                   });
+              }
+
+              public class WebAppInterface {
+                  Context context;
+
+                  WebAppInterface(Context c) {
+                      context = c;
+                  }
+
+                  @JavascriptInterface
+                  public void saveFile(String base64Data, String fileName, String mimeType) {
+                      try {
+                          byte[] bytes = Base64.decode(base64Data, Base64.DEFAULT);
+
+                          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                              ContentValues values = new ContentValues();
+                              values.put(MediaStore.MediaColumns.DISPLAY_NAME, fileName);
+                              values.put(MediaStore.MediaColumns.MIME_TYPE, mimeType);
+                              values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+
+                              Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                              if (uri != null) {
+                                  try (OutputStream os = getContentResolver().openOutputStream(uri)) {
+                                      if (os != null) {
+                                          os.write(bytes);
+                                          os.flush();
+                                      }
+                                  }
+                              }
+                          } else {
+                              File downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+                              if (!downloadsDir.exists()) downloadsDir.mkdirs();
+                              File file = new File(downloadsDir, fileName);
+                              try (FileOutputStream fos = new FileOutputStream(file)) {
+                                  fos.write(bytes);
+                                  fos.flush();
+                              }
+                          }
+
+                          runOnUiThread(() -> Toast.makeText(context, "تم حفظ الملف في مجلد التنزيلات (Downloads): " + fileName, Toast.LENGTH_LONG).show());
+                      } catch (Exception e) {
+                          runOnUiThread(() -> Toast.makeText(context, "خطأ في حفظ الملف: " + e.getMessage(), Toast.LENGTH_SHORT).show());
+                      }
+                  }
               }
 
               private void requestAppPermissions() {
