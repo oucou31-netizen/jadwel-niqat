@@ -418,8 +418,12 @@
       </div>
       <div>
         <div class="flex items-center gap-2">
-          <h1 class="font-bold text-sm sm:text-base tracking-tight leading-none">جدول النقاط</h1>
-          <span class="text-[10px] bg-excel-800/80 text-emerald-100 px-1.5 py-0.5 rounded font-medium border border-white/15">Excel للأساتذة</span>
+          <h1 class="font-bold text-sm sm:text-base tracking-tight leading-none shrink-0">جدول النقاط</h1>
+          <!-- قائمة التبديل السريع بين المواد والأقسام -->
+          <div class="relative flex items-center">
+            <select id="quick-class-select" onchange="switchClassFromDropdown(this.value)" class="text-[11px] sm:text-xs font-bold bg-excel-800/90 text-emerald-100 rounded-lg px-2 py-0.5 border border-white/25 focus:outline-none focus:ring-1 focus:ring-white cursor-pointer shadow-sm max-w-[160px] sm:max-w-[210px] truncate" title="التبديل السريع بين المواد والأقسام">
+            </select>
+          </div>
         </div>
         <p id="save-status" class="text-[11px] text-emerald-100/90 mt-0.5 flex items-center gap-1">
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-300 inline-block"></span>
@@ -441,6 +445,12 @@
         </svg>
         <span class="hidden sm:inline">الأستاذة أم عثمان</span>
       </a>
+
+      <!-- زر إدارة المواد والمستويات -->
+      <button onclick="openModal('classes-modal')" class="flex items-center gap-1.5 bg-white/15 hover:bg-white/25 active:scale-95 transition px-2.5 py-1.5 rounded-lg text-xs font-bold border border-white/20 text-white shadow-sm" title="إدارة المواد والمستويات والأقسام">
+        <i data-lucide="graduation-cap" class="w-4 h-4 text-emerald-300"></i>
+        <span class="hidden sm:inline">المواد والمستويات</span>
+      </button>
 
       <button onclick="openModal('platform-modal')" class="flex items-center gap-1.5 bg-white/15 hover:bg-white/25 active:scale-95 transition px-2.5 py-1.5 rounded-lg text-xs font-medium border border-white/20" title="استيراد وتصدير قوائم فضاء الأساتذة / الرقمنة الجزائرية">
         <i data-lucide="layers" class="w-4 h-4 text-emerald-300"></i>
@@ -1114,6 +1124,116 @@
   </div>
 
   
+
+  <!-- نافذة إدارة وتعدد المواد والمستويات والأقسام (Classes & Subjects Modal) -->
+  <div id="classes-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-xl max-h-[92vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+      <!-- الترويسة -->
+      <div class="p-4 bg-gradient-to-r from-excel-800 to-excel-600 text-white flex items-center justify-between shadow-sm">
+        <div class="flex items-center gap-2.5 font-bold">
+          <div class="p-1.5 bg-white/20 rounded-lg">
+            <i data-lucide="graduation-cap" class="w-5 h-5 text-emerald-200"></i>
+          </div>
+          <div>
+            <h3 class="text-sm sm:text-base leading-none">إدارة المواد والمستويات والأقسام</h3>
+            <p class="text-[11px] text-emerald-100/90 mt-1 font-normal">تنظيم أقسامك وموادك بمختلف الأطوار بالمنهاج الجزائري</p>
+          </div>
+        </div>
+        <button onclick="closeModal('classes-modal')" class="p-1.5 hover:bg-white/20 rounded-lg transition text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-4 sm:p-5 overflow-y-auto space-y-4 text-xs text-slate-700">
+        <!-- 1. نموذج إضافة مادة وقسم جديد -->
+        <div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4 space-y-3">
+          <h4 class="font-bold text-slate-900 text-sm flex items-center gap-1.5">
+            <i data-lucide="plus-circle" class="w-4 h-4 text-excel-600"></i>
+            <span>إضافة قسم ومادة جديدة:</span>
+          </h4>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <!-- الطور التعليمي -->
+            <div>
+              <label class="block text-slate-700 font-bold mb-1">الطور التعليمي:</label>
+              <select id="modal-cycle-select" onchange="updateLevelsList()" class="w-full border border-slate-300 rounded-lg p-2 bg-white font-medium focus:border-excel-600 focus:outline-none">
+                <option value="middle" selected>التعليم المتوسط (CEM)</option>
+                <option value="secondary">التعليم الثانوي (Lycée)</option>
+                <option value="primary">التعليم الابتدائي (Primaire)</option>
+              </select>
+            </div>
+
+            <!-- المستوى الدراسي -->
+            <div>
+              <label class="block text-slate-700 font-bold mb-1">المستوى الدراسي:</label>
+              <select id="modal-level-select" class="w-full border border-slate-300 rounded-lg p-2 bg-white font-medium focus:border-excel-600 focus:outline-none">
+              </select>
+            </div>
+
+            <!-- المادة الدراسية -->
+            <div>
+              <label class="block text-slate-700 font-bold mb-1">المادة الدراسية:</label>
+              <select id="modal-subject-select" class="w-full border border-slate-300 rounded-lg p-2 bg-white font-medium focus:border-excel-600 focus:outline-none">
+                <option value="علوم الطبيعة والحياة" selected>علوم الطبيعة والحياة (الأستاذة أم عثمان 🧬)</option>
+                <option value="الرياضيات">الرياضيات 📐</option>
+                <option value="العلوم الفيزيائية">العلوم الفيزيائية والتكنولوجيا ⚡</option>
+                <option value="اللغة العربية">اللغة العربية وآدابها 📖</option>
+                <option value="التاريخ والجغرافيا">التاريخ والجغرافيا 🌍</option>
+                <option value="اللغة الفرنسية">اللغة الفرنسية 🇫🇷</option>
+                <option value="اللغة الإنجليزية">اللغة الإنجليزية 🇬🇧</option>
+                <option value="العلوم الإسلامية">العلوم الإسلامية 🕌</option>
+                <option value="الفلسفة">الفلسفة 🧠</option>
+                <option value="التربية المدنية">التربية المدنية ⚖️</option>
+                <option value="تكنولوجيا">تكنولوجيا / هندسة ⚙️</option>
+                <option value="تسيير واقتصاد">تسيير مالي ومحاسبي / اقتصاد 📊</option>
+              </select>
+            </div>
+
+            <!-- الفوج / رقم القسم -->
+            <div>
+              <label class="block text-slate-700 font-bold mb-1">الفوج / القسم:</label>
+              <select id="modal-group-select" class="w-full border border-slate-300 rounded-lg p-2 bg-white font-medium focus:border-excel-600 focus:outline-none">
+                <option value="1" selected>فوج 1 (ف1)</option>
+                <option value="2">فوج 2 (ف2)</option>
+                <option value="3">فوج 3 (ف3)</option>
+                <option value="4">فوج 4 (ف4)</option>
+                <option value="5">فوج 5 (ف5)</option>
+                <option value="6">فوج 6 (ف6)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- زر إنشاء القسم -->
+          <div class="pt-1 flex justify-end">
+            <button onclick="createNewClassSheet()" class="w-full sm:w-auto px-5 py-2.5 bg-excel-600 hover:bg-excel-700 active:scale-95 text-white font-bold rounded-xl shadow-md transition flex items-center justify-center gap-2">
+              <i data-lucide="folder-plus" class="w-4 h-4"></i>
+              <span>إنشاء جدول القسم والمادة الآن</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 2. قائمة الأقسام الحالية (إدارة سريعة) -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between font-bold text-slate-800">
+            <span class="flex items-center gap-1.5">
+              <i data-lucide="layers" class="w-4 h-4 text-excel-600"></i>
+              <span>الأقسام والمواد المفتوحة حالياً:</span>
+            </span>
+            <span id="classes-total-count" class="text-slate-500 font-normal">1 قسم</span>
+          </div>
+
+          <div id="classes-cards-list" class="space-y-2 max-h-56 overflow-y-auto pr-0.5">
+          </div>
+        </div>
+      </div>
+
+      <div class="p-3 bg-slate-50 border-t border-slate-200 flex justify-end">
+        <button onclick="closeModal('classes-modal')" class="px-4 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-lg text-xs font-semibold transition">
+          إغلاق
+        </button>
+      </div>
+    </div>
+  </div>
 
   <!-- 5. نافذة إعداد مفتاح Gemini API -->
   <div id="api-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-3">
@@ -4396,7 +4516,7 @@
       el.classList.remove('hidden');
       el.classList.add('flex');
 
-      if (id === 'functions-modal') {
+      if (id === 'classes-modal') { renderClassesModalList(); } else if (id === 'functions-modal') {
         renderFunctionsModalList();
       } else if (id === 'api-modal') {
         document.getElementById('gemini-key-input').value = getGeminiApiKey();
@@ -4438,7 +4558,182 @@
     window.addEventListener('online', updateOnlineStatus);
     window.addEventListener('offline', updateOnlineStatus);
 
-    function renderAll() {
+        /*************************************************************************
+     * 13. دعم تعدد المواد والمستويات والأقسام (المنهاج الجزائري)
+     *************************************************************************/
+    const ALGERIAN_LEVELS = {
+      middle: [
+        { id: '1م', name: '1 متوسط (1AM)' },
+        { id: '2م', name: '2 متوسط (2AM)' },
+        { id: '3م', name: '3 متوسط (3AM)' },
+        { id: '4م', name: '4 متوسط (4AM - BEM)' }
+      ],
+      secondary: [
+        { id: '1ث-ع', name: '1 ثانوي ج م علوم وتكنولوجيا' },
+        { id: '1ث-آ', name: '1 ثانوي ج م آداب' },
+        { id: '2ث-عل', name: '2 ثانوي علوم تجريبية' },
+        { id: '2ث-ري', name: '2 ثانوي رياضيات' },
+        { id: '2ث-تس', name: '2 ثانوي تسيير واقتصاد' },
+        { id: '2ث-تق', name: '2 ثانوي تقني رياضي' },
+        { id: '2ث-لغ', name: '2 ثانوي لغات أجنبية' },
+        { id: '2ث-آد', name: '2 ثانوي آداب وفلسفة' },
+        { id: '3ث-بكالوريا', name: '3 ثانوي (بكالوريا BAC)' }
+      ],
+      primary: [
+        { id: '1اب', name: 'السنة 1 ابتدائي' },
+        { id: '2اب', name: 'السنة 2 ابتدائي' },
+        { id: '3اب', name: 'السنة 3 ابتدائي' },
+        { id: '4اب', name: 'السنة 4 ابتدائي' },
+        { id: '5اب', name: 'السنة 5 ابتدائي' }
+      ]
+    };
+
+    function updateLevelsList() {
+      const cycleSelect = document.getElementById('modal-cycle-select');
+      const levelSelect = document.getElementById('modal-level-select');
+      if (!cycleSelect || !levelSelect) return;
+      const cycle = cycleSelect.value;
+      levelSelect.innerHTML = '';
+      const levels = ALGERIAN_LEVELS[cycle] || ALGERIAN_LEVELS.middle;
+      levels.forEach(lvl => {
+        const opt = document.createElement('option');
+        opt.value = lvl.name;
+        opt.textContent = lvl.name;
+        levelSelect.appendChild(opt);
+      });
+    }
+
+    function updateQuickClassSelect() {
+      const sel = document.getElementById('quick-class-select');
+      if (!sel || !workbook || !workbook.sheets) return;
+      sel.innerHTML = '';
+      workbook.sheets.forEach((sh, idx) => {
+        const opt = document.createElement('option');
+        opt.value = idx;
+        opt.textContent = sh.name;
+        if (idx === workbook.activeSheetIndex) opt.selected = true;
+        sel.appendChild(opt);
+      });
+      const addOpt = document.createElement('option');
+      addOpt.value = 'add_new';
+      addOpt.textContent = '➕ إضافة مادة / مستوى جديد...';
+      sel.appendChild(addOpt);
+    }
+
+    function switchClassFromDropdown(val) {
+      if (val === 'add_new') {
+        openModal('classes-modal');
+        updateQuickClassSelect();
+        return;
+      }
+      const idx = parseInt(val, 10);
+      if (!isNaN(idx) && idx >= 0 && idx < workbook.sheets.length) {
+        workbook.activeSheetIndex = idx;
+        selection = { startRow: 1, startCol: 1, endRow: 1, endCol: 1 };
+        renderAll();
+      }
+    }
+
+    function createNewClassSheet() {
+      const levelSelect = document.getElementById('modal-level-select');
+      const subjectSelect = document.getElementById('modal-subject-select');
+      const groupSelect = document.getElementById('modal-group-select');
+      if (!levelSelect || !subjectSelect || !groupSelect) return;
+
+      const level = levelSelect.value;
+      const subject = subjectSelect.value;
+      const group = groupSelect.value;
+
+      let shortLevel = level.split('(')[0].trim();
+      const fullSheetName = `${shortLevel} ف${group} - ${subject}`;
+
+      pushUndoState();
+      const newSheet = createDemoSheet(fullSheetName);
+      workbook.sheets.push(newSheet);
+      workbook.activeSheetIndex = workbook.sheets.length - 1;
+      selection = { startRow: 1, startCol: 1, endRow: 1, endCol: 1 };
+      saveWorkbook();
+      renderAll();
+      closeModal('classes-modal');
+      showToast(`تم إنشاء وإضافة جدول: ${fullSheetName} بنجاح! 🎉`, 'success');
+    }
+
+    function renderClassesModalList() {
+      updateLevelsList();
+      const listEl = document.getElementById('classes-cards-list');
+      const countEl = document.getElementById('classes-total-count');
+      if (!listEl) return;
+      listEl.innerHTML = '';
+      if (countEl) countEl.textContent = `${workbook.sheets.length} قسم/مادة`;
+
+      workbook.sheets.forEach((sh, idx) => {
+        const isActive = idx === workbook.activeSheetIndex;
+        const studentCount = sh.data ? sh.data.length : 0;
+        const card = document.createElement('div');
+        card.className = `p-3 rounded-xl border flex items-center justify-between gap-2 transition ${
+          isActive
+            ? 'bg-emerald-50 border-excel-600 shadow-sm'
+            : 'bg-white border-slate-200 hover:border-slate-300'
+        }`;
+        card.innerHTML = `
+          <div class="flex items-center gap-2.5 overflow-hidden">
+            <div class="p-2 rounded-lg ${isActive ? 'bg-excel-600 text-white' : 'bg-slate-100 text-slate-600'} shrink-0">
+              <i data-lucide="${isActive ? 'check-circle' : 'book-open'}" class="w-4 h-4"></i>
+            </div>
+            <div class="overflow-hidden">
+              <h5 class="font-bold text-slate-900 text-xs truncate">${sh.name}</h5>
+              <span class="text-[11px] text-slate-500">${studentCount} تلميذ مسجل ${isActive ? '• (القسم النشط)' : ''}</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button onclick="switchToClassIndex(${idx})" class="px-2.5 py-1 rounded-md text-xs font-semibold ${
+              isActive ? 'bg-excel-600 text-white' : 'bg-slate-100 hover:bg-excel-50 hover:text-excel-700 text-slate-700'
+            } transition">
+              ${isActive ? 'مفتوح' : 'فتح'}
+            </button>
+            ${
+              workbook.sheets.length > 1
+                ? `<button onclick="deleteClassIndex(${idx})" class="p-1 rounded-md hover:bg-red-50 text-slate-400 hover:text-red-600 transition" title="حذف هذا القسم">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>`
+                : ''
+            }
+          </div>
+        `;
+        listEl.appendChild(card);
+      });
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function switchToClassIndex(idx) {
+      if (idx >= 0 && idx < workbook.sheets.length) {
+        workbook.activeSheetIndex = idx;
+        selection = { startRow: 1, startCol: 1, endRow: 1, endCol: 1 };
+        renderAll();
+        closeModal('classes-modal');
+      }
+    }
+
+    function deleteClassIndex(idx) {
+      if (workbook.sheets.length <= 1) {
+        showToast('لا يمكن حذف القسم الوحيد في التطبيق', 'error');
+        return;
+      }
+      const name = workbook.sheets[idx].name;
+      if (confirm(`هل أنت متأكد من حذف قسم "${name}"؟`)) {
+        pushUndoState();
+        workbook.sheets.splice(idx, 1);
+        if (workbook.activeSheetIndex >= workbook.sheets.length) {
+          workbook.activeSheetIndex = workbook.sheets.length - 1;
+        }
+        saveWorkbook();
+        renderAll();
+        renderClassesModalList();
+        showToast(`تم حذف قسم "${name}"`);
+      }
+    }
+
+    function renderAll() { updateQuickClassSelect(); 
       renderSheetTabs();
       renderGrid();
       updateStatsPanel();

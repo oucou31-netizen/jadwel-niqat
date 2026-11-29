@@ -1,4 +1,4 @@
-const CACHE_NAME = 'jadwel-niqat-v12';
+const CACHE_NAME = 'jadwel-niqat-v13';
 const PRECACHE_URLS = [
   './',
   './index.html',
