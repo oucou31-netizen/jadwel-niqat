@@ -1170,19 +1170,16 @@
               </select>
             </div>
 
-            <!-- المادة الدراسية (حرة للكتابة مع اقتراحات المنهاج الجزائري) -->
+            <!-- المادة الدراسية -->
             <div>
-              <div class="flex items-center justify-between mb-1">
-                <label for="modal-subject-input" class="block text-slate-700 font-bold">المادة الدراسية:</label>
-                <span class="text-[11px] text-excel-700 font-semibold bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">اختر أو اكتب بحرية ✍️</span>
-              </div>
+              <label for="modal-subject-input" class="block text-slate-700 font-bold mb-1">المادة الدراسية:</label>
               <div class="relative">
                 <input 
                   type="text" 
                   id="modal-subject-input" 
                   list="subjects-datalist" 
                   value="علوم الطبيعة والحياة" 
-                  placeholder="اكتب المادة هنا أو اخترها من القائمة..." 
+                  placeholder="المادة الدراسية" 
                   class="w-full border border-slate-300 rounded-lg p-2.5 bg-white font-semibold text-slate-800 focus:border-excel-600 focus:ring-1 focus:ring-excel-500 focus:outline-none text-xs sm:text-sm shadow-sm"
                 />
                 <datalist id="subjects-datalist">
@@ -1208,7 +1205,6 @@
                   <option value="اللغة الإسبانية"></option>
                 </datalist>
               </div>
-              <p class="text-[11px] text-slate-500 mt-1">تتيح لك الخانة اختيار المادة بنقرة واحدة، أو كتابة اسم أي مادة وتخصص تريده بحرية تامة.</p>
             </div>
 
             <!-- الفوج / رقم القسم -->
