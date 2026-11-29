@@ -930,10 +930,10 @@
                   <span>تدوير 90°</span>
                 </button>
 
-                <!-- زر القراءة بالذكاء الاصطناعي المدمج المباشر -->
+                <!-- زر القراءة واستخراج النقاط المباشر -->
                 <button onclick="analyzeOcrImageWithGemini()" id="btn-run-ocr" type="button" class="flex items-center gap-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold shadow-md hover:shadow-lg active:scale-95 transition">
                   <i data-lucide="sparkles" class="w-4.5 h-4.5 text-amber-300"></i>
-                  <span>قراءة الورقة واستخراج النقاط بالذكاء الاصطناعي</span>
+                  <span>قراءة الورقة واستخراج النقاط</span>
                 </button>
 
                 <!-- زر التفريغ اليدوي كخيار بديل -->
@@ -942,22 +942,6 @@
                   <span>تفريغ يدوي</span>
                 </button>
               </div>
-
-              <!-- شارة التأكيد للذكاء الاصطناعي العام -->
-              <div class="flex items-center justify-center gap-1.5 mt-2.5 text-xs text-emerald-800 font-semibold bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full">
-                <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-600"></i>
-                <span>الذكاء الاصطناعي مفعل وجاهز لقراءة الورقة مباشرة للجميع</span>
-              </div>
-
-              <!-- خيار متقدم لمن يرغب بتخصيص مفتاح خاص به مستقبلاً -->
-              <details class="w-full mt-2 text-center text-[11px] text-slate-500">
-                <summary class="cursor-pointer hover:text-slate-700 select-none">إعدادات متقدمة للمفتاح (اختياري)</summary>
-                <div class="mt-2 p-2 bg-white border border-slate-200 rounded-lg flex items-center gap-2">
-                  <input type="password" id="ocr-inline-key-input" placeholder="استخدام مفتاح مخصص..." class="flex-1 border border-slate-200 rounded px-2 py-1 text-[11px] font-code outline-none" dir="ltr" />
-                  <button onclick="saveOcrInlineKey()" type="button" class="bg-slate-700 text-white px-2.5 py-1 rounded text-[11px]">حفظ</button>
-                </div>
-              </details>
-
             </div>
           </div>
 
@@ -3539,27 +3523,78 @@
       startOcrCamera();
     }
 
+    function compressImageFile(file, maxDim = 1600, quality = 0.85) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            let width = img.width;
+            let height = img.height;
+            if (width > maxDim || height > maxDim) {
+              if (width > height) {
+                height = Math.round((height * maxDim) / width);
+                width = maxDim;
+              } else {
+                width = Math.round((width * maxDim) / height);
+                height = maxDim;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = () => resolve(e.target.result);
+          img.src = e.target.result;
+        };
+        reader.onerror = () => reject(new Error('Failed to read file'));
+        reader.readAsDataURL(file);
+      });
+    }
+
     function captureOcrPhoto() {
       const video = document.getElementById('ocr-video');
+      let width = video.videoWidth || 1280;
+      let height = video.videoHeight || 720;
+      const maxDim = 1600;
+      if (width > maxDim || height > maxDim) {
+        if (width > height) {
+          height = Math.round((height * maxDim) / width);
+          width = maxDim;
+        } else {
+          width = Math.round((width * maxDim) / height);
+          height = maxDim;
+        }
+      }
       const canvas = document.createElement('canvas');
-      canvas.width = video.videoWidth;
-      canvas.height = video.videoHeight;
-      canvas.getContext('2d').drawImage(video, 0, 0);
-      ocrImageBase64 = canvas.toDataURL('image/jpeg', 0.9);
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(video, 0, 0, width, height);
+      ocrImageBase64 = canvas.toDataURL('image/jpeg', 0.85);
       stopOcrCamera();
       showOcrImagePreview();
     }
 
-    function handleOcrFileUpload(e) {
+    async function handleOcrFileUpload(e) {
       const file = e.target.files?.[0];
       if (!file) return;
       stopOcrCamera();
-      const reader = new FileReader();
-      reader.onload = () => {
-        ocrImageBase64 = reader.result;
-        showOcrImagePreview();
-      };
-      reader.readAsDataURL(file);
+      try {
+        ocrImageBase64 = await compressImageFile(file, 1600, 0.85);
+      } catch (err) {
+        const reader = new FileReader();
+        reader.onload = () => {
+          ocrImageBase64 = reader.result;
+          showOcrImagePreview();
+        };
+        reader.readAsDataURL(file);
+        return;
+      }
+      showOcrImagePreview();
     }
 
     function showOcrImagePreview() {
@@ -3842,11 +3877,23 @@
         const base64Data = ocrImageBase64.split(',')[1];
         const mimeType = ocrImageBase64.split(';')[0].split(':')[1] || 'image/jpeg';
 
-        const prompt = `أنت مساعد ذكي للأساتذة. استخرج جدول التلاميذ والنقاط من هذه الصورة بدقة عالية.
-        قواعد:
-        1. حوّل جميع الأرقام الهندية والفاصلة العشرية إلى أرقام قياسية بنقطة (مثال: 14.5).
-        2. استخرج أسماء الأعمدة (الرقم، اللقب والاسم، التقويم، الفرض، الاختبار).
-        3. ضع needsReview: true لأي صف غير واضح.`;
+        const prompt = `أنت مساعد ذكي مخصص للأساتذة في الجزائر لقراءة جداول ورصد أوراق التنقيط وعلامات التلاميذ.
+المطلوب منك: قراءة كل سطر في جدول الورقة المصورة واستخراج أرقام التلاميذ وألقابهم وأسماءهم ونقاطهم بدقة كاملة 100%.
+قواعد إجبارية:
+1. اقرأ جميع الصفوف والأسطر التي تحتوي على تلاميذ واكتب كل تلميذ في سطر مستقل.
+2. لكل تلميذ استخرج:
+   - الرقم (1، 2، 3...).
+   - اللقب والاسم الكامل كما هو مكتوب في الورقة.
+   - نقاط التقويم أو الفرض أو الاختبار أو الملاحظات المقابلة له.
+3. اكتب الأرقام والنقاط بصيغة عشرية عادية بنقطة (مثال: 14.5). وإذا كان التلميذ غائباً ضع "غ".
+4. يجب أن يكون الناتج بتنسيق JSON حصراً كالتالي:
+{
+  "headers": ["الرقم", "اللقب والاسم", "التقويم", "الفرض", "الاختبار"],
+  "rows": [
+    ["1", "اللقب والاسم الكامل", "14.5", "15", "16"],
+    ["2", "اللقب والاسم الكامل", "12", "11", "13"]
+  ]
+}`;
 
         const payload = {
           contents: [{
@@ -3857,25 +3904,7 @@
             ]
           }],
           generationConfig: {
-            responseMimeType: "application/json",
-            responseSchema: {
-              type: "OBJECT",
-              properties: {
-                headers: { type: "ARRAY", items: { type: "STRING" } },
-                rows: {
-                  type: "ARRAY",
-                  items: {
-                    type: "OBJECT",
-                    properties: {
-                      values: { type: "ARRAY", items: { type: "STRING" } },
-                      needsReview: { type: "BOOLEAN" }
-                    },
-                    required: ["values", "needsReview"]
-                  }
-                }
-              },
-              required: ["headers", "rows"]
-            }
+            responseMimeType: "application/json"
           }
         };
 
@@ -3890,7 +3919,7 @@
         } catch (errProxy) {
           console.warn('Cloudflare proxy error, trying direct API...', errProxy);
           // 2. خطة بديلة احتياطية في حال تعثر الخادم الوسيط
-          const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+          const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
           response = await fetchWithRetry(apiUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -3900,20 +3929,90 @@
 
         const result = await response.json();
         const jsonText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+        let parsed = null;
         if (jsonText) {
-          ocrExtractedData = JSON.parse(jsonText);
-          renderOcrReviewTable();
-          showToast('تم استخراج البيانات بنجاح عبر الذكاء الاصطناعي!');
-          return;
+          let cleanStr = jsonText.trim();
+          if (cleanStr.startsWith('```')) {
+            cleanStr = cleanStr.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+          }
+          try {
+            parsed = JSON.parse(cleanStr);
+          } catch (e1) {
+            const match = cleanStr.match(/(\{[\s\S]*\}|\[[\s\S]*\])/);
+            if (match) {
+              try { parsed = JSON.parse(match[0]); } catch (e2) {}
+            }
+          }
         }
+
+        if (parsed) {
+          ocrExtractedData = normalizeOcrData(parsed);
+          if (ocrExtractedData.rows.length > 0) {
+            renderOcrReviewTable();
+            showToast(`تمت قراءة واستخراج ${ocrExtractedData.rows.length} تلميذ بنجاح!`);
+            return;
+          }
+        }
+
+        throw new Error('لم يتم العثور على أسطر واضحة للتلاميذ في الصورة، تأكد من وضوح الورقة والإضاءة');
       } catch (e) {
         console.warn('تعذر استخدام الذكاء الاصطناعي:', e);
-        showToast('تعذر استخراج النقاط آلياً بالذكاء الاصطناعي، تم فتح جدول النقاط للمراجعة المباشرة', 'info');
+        showToast('تعذر استخراج النقاط آلياً (' + (e.message || 'خطأ في القراءة') + ')، تم فتح جدول النقاط للمراجعة المباشرة', 'info');
         fallbackToManualReviewTemplate();
       } finally {
         document.getElementById('ocr-loading').classList.add('hidden');
         if (btnRun) btnRun.disabled = false;
       }
+    }
+
+    function normalizeOcrData(data) {
+      let headers = ['الرقم', 'اللقب والاسم', 'التقويم', 'الفرض', 'الاختبار'];
+      let rows = [];
+
+      if (!data) return { headers, rows };
+
+      if (Array.isArray(data.headers) && data.headers.length > 0) {
+        headers = data.headers.map(h => String(h || '').trim());
+      }
+
+      const rawRows = Array.isArray(data.rows) 
+        ? data.rows 
+        : (Array.isArray(data) ? data : (Array.isArray(data.students) ? data.students : []));
+
+      for (let item of rawRows) {
+        let vals = [];
+        let needsReview = false;
+
+        if (Array.isArray(item)) {
+          vals = item.map(v => String(v ?? '').trim());
+        } else if (item && typeof item === 'object') {
+          if (Array.isArray(item.values)) {
+            vals = item.values.map(v => String(v ?? '').trim());
+          } else {
+            vals = headers.map(h => String(item[h] ?? ''));
+            if (vals.every(v => v === '')) {
+              vals = Object.values(item).map(v => String(v ?? '').trim());
+            }
+          }
+          needsReview = Boolean(item.needsReview);
+        }
+
+        if (vals.length > 0 && vals.some(v => v !== '')) {
+          while (vals.length < headers.length) {
+            vals.push('');
+          }
+          rows.push({ values: vals, needsReview });
+        }
+      }
+
+      if (rows.length > 0) {
+        const maxLen = Math.max(...rows.map(r => r.values.length));
+        while (headers.length < maxLen) {
+          headers.push(`نقطة ${headers.length - 1}`);
+        }
+      }
+
+      return { headers, rows };
     }
 
     function renderOcrReviewTable() {
@@ -3932,15 +4031,18 @@
         </th>
       `).join('');
 
-      tbody.innerHTML = (ocrExtractedData.rows || []).map((row, rIdx) => `
-        <tr class="${row.needsReview ? 'bg-amber-100' : 'bg-white'}">
-          ${headers.map((_, cIdx) => `
-            <td class="p-1 border border-slate-300">
-              <input type="text" value="${escapeHtml(row.values[cIdx] ?? '')}" onchange="ocrExtractedData.rows[${rIdx}].values[${cIdx}]=this.value" class="w-full bg-transparent px-1 outline-none text-center" />
-            </td>
-          `).join('')}
-        </tr>
-      `).join('');
+      tbody.innerHTML = (ocrExtractedData.rows || []).map((row, rIdx) => {
+        const vals = Array.isArray(row.values) ? row.values : (Array.isArray(row) ? row : []);
+        return `
+          <tr class="${row.needsReview ? 'bg-amber-100' : 'bg-white'}">
+            ${headers.map((_, cIdx) => `
+              <td class="p-1 border border-slate-300">
+                <input type="text" value="${escapeHtml(vals[cIdx] ?? '')}" onchange="if (!ocrExtractedData.rows[${rIdx}].values) ocrExtractedData.rows[${rIdx}].values=[]; ocrExtractedData.rows[${rIdx}].values[${cIdx}]=this.value" class="w-full bg-transparent px-1 outline-none text-center" />
+              </td>
+            `).join('')}
+          </tr>
+        `;
+      }).join('');
 
       if (window.lucide) lucide.createIcons();
     }
