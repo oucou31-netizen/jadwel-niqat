@@ -948,8 +948,7 @@
           <!-- مؤشر التحميل -->
           <div id="ocr-loading" class="hidden py-8 text-center space-y-2">
             <div class="w-10 h-10 border-4 border-excel-200 border-t-excel-600 rounded-full animate-spin mx-auto"></div>
-            <p id="ocr-loading-text" class="text-sm font-semibold text-slate-700">جاري قراءة الورقة واستخراج الأسماء والنقاط تلقائياً...</p>
-            <p id="ocr-loading-subtext" class="text-xs text-slate-500">يعمل بدون الحاجة لأي مفتاح API • يدعم تحويل الأرقام والفاصلة العشرية</p>
+            <p id="ocr-loading-text" class="text-sm font-semibold text-slate-700">جاري معالجة الصورة...</p>
           </div>
 
           <!-- خيار لصق نص سريع مباشر -->
@@ -3830,19 +3829,21 @@
       showToast(`تم تنظيم وتحويل ${ocrExtractedData.rows.length} تلميذ بنجاح!`);
     }
 
-    async function fetchWithRetry(url, options, retries = 3) {
+    async function fetchWithRetry(url, options, retries = 2) {
       let lastError = 'فشل الاتصال بالخادم';
       for (let i = 0; i < retries; i++) {
         try {
           const res = await fetch(url, options);
           if (res.ok) return res;
           const errData = await res.json().catch(() => null);
-          lastError = errData?.error?.message || `خطأ HTTP ${res.status}`;
-          if (res.status === 400 || res.status === 401 || res.status === 403) break;
+          lastError = errData?.error?.message || errData?.error || `خطأ HTTP ${res.status}`;
+          if (res.status === 400 || res.status === 401 || res.status === 403 || res.status === 404) break;
         } catch (err) {
           lastError = err.message || lastError;
         }
-        await new Promise(r => setTimeout(r, Math.pow(2, i) * 1000));
+        if (i < retries - 1) {
+          await new Promise(r => setTimeout(r, 1000));
+        }
       }
       throw new Error(lastError);
     }
@@ -3873,7 +3874,7 @@
       if (btnRun) btnRun.disabled = true;
 
       try {
-        if (loadingText) loadingText.textContent = 'جاري تحليل الصورة عبر الذكاء الاصطناعي Gemini...';
+        if (loadingText) loadingText.textContent = 'جاري معالجة الصورة...';
         const base64Data = ocrImageBase64.split(',')[1];
         const mimeType = ocrImageBase64.split(';')[0].split(':')[1] || 'image/jpeg';
 
@@ -3919,7 +3920,7 @@
         } catch (errProxy) {
           console.warn('Cloudflare proxy error, trying direct API...', errProxy);
           // 2. خطة بديلة احتياطية في حال تعثر الخادم الوسيط
-          const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+          const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
           response = await fetchWithRetry(apiUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -3954,10 +3955,10 @@
           }
         }
 
-        throw new Error('لم يتم العثور على أسطر واضحة للتلاميذ في الصورة، تأكد من وضوح الورقة والإضاءة');
+        throw new Error('لم يتم العثور على أسطر واضحة للتلاميذ');
       } catch (e) {
         console.warn('تعذر استخدام الذكاء الاصطناعي:', e);
-        showToast('تعذر استخراج النقاط آلياً (' + (e.message || 'خطأ في القراءة') + ')، تم فتح جدول النقاط للمراجعة المباشرة', 'info');
+        showToast('تعذر استخراج النقاط تلقائياً، تم فتح الجدول للمراجعة أو التعبئة المباشرة', 'error');
         fallbackToManualReviewTemplate();
       } finally {
         document.getElementById('ocr-loading').classList.add('hidden');
@@ -4784,7 +4785,7 @@
         } catch (errProxy) {
           console.warn('Cloudflare proxy error, trying direct API...', errProxy);
           // 2. خطة بديلة احتياطية في حال تعثر الخادم الوسيط
-          const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+          const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
           response = await fetchWithRetry(apiUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
