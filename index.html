@@ -977,6 +977,7 @@
             <span class="font-semibold text-emerald-900">تم استخراج البيانات! يمكنك تعديل أي اسم أو نقطة قبل الإدراج:</span>
             <button onclick="resetOcrView()" class="text-excel-700 underline font-medium">إعادة التصوير</button>
           </div>
+          <div id="ocr-review-alert-banner" class="hidden"></div>
 
           <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
             <!-- الصورة المصغرة للمقارنة -->
@@ -3942,24 +3943,34 @@
         const base64Data = ocrImageBase64.split(',')[1];
         const mimeType = ocrImageBase64.split(';')[0].split(':')[1] || 'image/jpeg';
 
-        const prompt = `أنت مساعد خبير متمرس في التدقيق وقراءة أوراق ودفاتر التنقيط للأساتذة في الجزائر.
+        const prompt = `أنت مدقق حسابات وخبير رسمي متمرس في فحص ومطابقة كشوف ودفاتر التنقيط لأساتذة الجزائر.
 الورقة المصورة تحتوي على جدول تنقيط رسمي لتلاميذ مرتبين تسلسلياً بالأرقام (1، 2، 3...).
-المطلوب بدقة متناهية:
-اقرأ كل سطر أفقي على حدة بدون أي استعجال وبدون أي تخطي أو انزياح للنقاط بين الأسطر.
-لكل سطر بالترتيب من الرقم 1 إلى آخر تلميذ في الورقة:
-1. "الرقم": الرقم التسلسلي للتلميذ (1، 2، 3...).
-2. "اللقب والاسم": الاسم واللقب كما هو مكتوب في نفس السطر.
-3. "ملاحظة": أي إشارة تقويم في العمود الوسطي مثل (+) أو (-) أو (-2) إن وجدت، وإلا "".
-4. "النقطة": العلامة الرقمية المقابلة لهذا التلميذ في نفس السطر الأفقي تماماً (مثل 04, 13.5, 16, 16.5...).
-   * تحذير صارم: إذا كانت خانة النقطة فارغة للتلميذ، اترك "النقطة" فارغة "" ولا تنقل له نقطة السطر التالي أبداً!
-   * إذا كان التلميذ غائباً اكتب "غ".
 
-أخرج مصفوفة JSON حصراً:
+المطلوب بدقة هندسية متناهية (تتبع بصري أفقي صارم لكل سطر - Horizontal Line-by-Line Tracking):
+امشِ مع كل سطر أفقي على حدة من بدايته إلى نهايته ولا تقرأ إلا ما يقع على نفس استقامة الخط الأفقي تماماً:
+1. "id": الرقم التسلسلي للتلميذ في الورقة (1، 2، 3...). يجب استخراج جميع الأرقام بالتسلسل دون قفز أو إسقاط أي رقم.
+2. "name": اللقب والاسم المكتوب في ذلك السطر الأفقي تحديداً.
+3. "note": ملاحظة أو إشارة التقويم في الخانة الوسطى مثل (+) أو (-) أو (-2) إن وجدت، وإلا "".
+4. "grade": النقطة الرقمية المقابلة لهذا التلميذ على نفس امتداد السطر الأفقي فقط.
+5. "unclear": قيمة منطقية (true/false) توضح إن كانت النقطة غير واضحة أو غير مفهومة.
+
+⚠️ تحذير حاسم وقاطع لمنع الخطأ الشائع (خلط وانزياح النقاط بين التلاميذ):
+المشكلة الممنوعة قطعاً: "إعطاء نقطة التلميذ اللاحق للتلميذ السابق الذي لم تُفهم نقطته".
+- إذا كانت نقطة أي تلميذ (مثلاً التلميذ رقم 5) غير واضحة، أو غير مفهومة، أو باهتة، أو مشطوبة، أو غير مقروءة بيقين، أو فارغة:
+  * اكتب في خانة نقطته "grade" حصراً: "غير واضح"، واجعل "unclear": true.
+  * ممنوع منعاً باتاً وقاطعاً نقل أو سحب نقطة التلميذ رقم 6 أو أي سطر تالٍ إلى التلميذ رقم 5!
+  * نقطة السطر 6 تذهب للتلميذ رقم 6 فقط وفي السطر رقم 6 فقط!
+  * نقطة السطر 7 تذهب للتلميذ رقم 7 فقط وفي السطر رقم 7 فقط!
+  * أي ترحيل أو تقديم للنقاط بين الأسطر يعتبر خطأً فادحاً يفسد نقاط القسم بأكمله.
+- إذا كان التلميذ غائباً اكتب في النقطة "غ".
+
+أخرج كائن JSON بالصيغة التالية حصراً:
 {
   "headers": ["الرقم", "اللقب والاسم", "ملاحظة", "النقطة"],
   "rows": [
-    ["1", "الاسم واللقب", "", "14.5"],
-    ["2", "الاسم واللقب", "-2", ""]
+    { "id": "1", "name": "أحمد بوزيد", "note": "", "grade": "14.5", "unclear": false },
+    { "id": "2", "name": "فاطمة قادري", "note": "", "grade": "غير واضح", "unclear": true },
+    { "id": "3", "name": "سليم شريف", "note": "+", "grade": "16", "unclear": false }
   ]
 }`;
 
@@ -3973,7 +3984,31 @@
           }],
           generationConfig: {
             responseMimeType: "application/json",
-            temperature: 0.1
+            responseSchema: {
+              type: "OBJECT",
+              properties: {
+                headers: {
+                  type: "ARRAY",
+                  items: { type: "STRING" }
+                },
+                rows: {
+                  type: "ARRAY",
+                  items: {
+                    type: "OBJECT",
+                    properties: {
+                      id: { type: "STRING" },
+                      name: { type: "STRING" },
+                      note: { type: "STRING" },
+                      grade: { type: "STRING" },
+                      unclear: { type: "BOOLEAN" }
+                    },
+                    required: ["id", "name", "grade", "unclear"]
+                  }
+                }
+              },
+              required: ["headers", "rows"]
+            },
+            temperature: 0.0
           }
         };
 
@@ -4072,20 +4107,33 @@
         if (Array.isArray(item)) {
           vals = item.map(v => String(v ?? '').trim());
         } else if (item && typeof item === 'object') {
+          needsReview = Boolean(item.needsReview || item.unclear);
           if (Array.isArray(item.values)) {
             vals = item.values.map(v => String(v ?? '').trim());
           } else {
-            vals = headers.map(h => String(item[h] ?? ''));
-            if (vals.every(v => v === '')) {
-              vals = Object.values(item).map(v => String(v ?? '').trim());
+            const num = item.id ?? item.num ?? item.number ?? item['الرقم'] ?? item['رقم'] ?? '';
+            const name = item.name ?? item.studentName ?? item['اللقب والاسم'] ?? item['الاسم واللقب'] ?? item['الاسم'] ?? item['تلميذ'] ?? '';
+            const note = item.note ?? item.observation ?? item['ملاحظة'] ?? item['الملاحظة'] ?? '';
+            const grade = item.grade ?? item.score ?? item.mark ?? item['النقطة'] ?? item['العلامة'] ?? '';
+            
+            if (num !== '' || name !== '' || grade !== '') {
+              vals = [String(num).trim(), String(name).trim(), String(note).trim(), String(grade).trim()];
+            } else {
+              vals = Object.keys(item)
+                .filter(k => k !== 'needsReview' && k !== 'unclear')
+                .map(k => String(item[k] ?? '').trim());
             }
           }
-          needsReview = Boolean(item.needsReview);
         }
 
         if (vals.length > 0 && vals.some(v => v !== '')) {
           while (vals.length < headers.length) {
             vals.push('');
+          }
+          const gradeStr = vals[3] ? String(vals[3]).trim() : '';
+          if (!gradeStr || gradeStr === 'غير واضح' || gradeStr === 'غير مفهومة' || gradeStr === '؟' || gradeStr === '?' || gradeStr === 'null') {
+            needsReview = true;
+            vals[3] = gradeStr || 'غير واضح';
           }
           rows.push({ values: vals, needsReview });
         }
@@ -4109,23 +4157,58 @@
 
       const thead = document.getElementById('ocr-review-thead');
       const tbody = document.getElementById('ocr-review-tbody');
+      const banner = document.getElementById('ocr-review-alert-banner');
 
       const headers = ocrExtractedData.headers || ['الرقم', 'اللقب والاسم', 'ملاحظة', 'النقطة'];
+      
+      const unclearCount = (ocrExtractedData.rows || []).filter(r => r.needsReview || r.values?.[3] === 'غير واضح').length;
+      if (banner) {
+        if (unclearCount > 0) {
+          banner.innerHTML = `<div class="flex items-center gap-2 p-2.5 bg-amber-50 border border-amber-300 rounded-xl text-amber-900 text-xs font-semibold shadow-sm">
+            <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600 shrink-0"></i>
+            <span>تنبيه: يوجد <strong>${unclearCount}</strong> تلميذ لم تتضح نقطته بدقة في الورقة وتم تمييزه باللون الأصفر أدناه؛ يمكنك كتابة نقطته مباشرة دون أي قلق من انزياح أو خلط باقي نقاط القسم.</span>
+          </div>`;
+          banner.classList.remove('hidden');
+        } else {
+          banner.innerHTML = '';
+          banner.classList.add('hidden');
+        }
+      }
+
       thead.innerHTML = headers.map((h, i) => `
-        <th class="p-1.5 border border-slate-300">
+        <th class="p-1.5 border border-slate-300 bg-slate-100 font-bold text-center">
           <input type="text" value="${escapeHtml(h)}" onchange="ocrExtractedData.headers[${i}]=this.value" class="w-full bg-transparent font-bold text-center outline-none" />
         </th>
       `).join('');
 
       tbody.innerHTML = (ocrExtractedData.rows || []).map((row, rIdx) => {
         const vals = Array.isArray(row.values) ? row.values : (Array.isArray(row) ? row : []);
+        const isUnclearRow = Boolean(row.needsReview || vals[3] === 'غير واضح');
         return `
-          <tr class="${row.needsReview ? 'bg-amber-100' : 'bg-white'}">
-            ${headers.map((_, cIdx) => `
-              <td class="p-1 border border-slate-300">
-                <input type="text" value="${escapeHtml(vals[cIdx] ?? '')}" onchange="if (!ocrExtractedData.rows[${rIdx}].values) ocrExtractedData.rows[${rIdx}].values=[]; ocrExtractedData.rows[${rIdx}].values[${cIdx}]=this.value" class="w-full bg-transparent px-1 outline-none text-center" />
-              </td>
-            `).join('')}
+          <tr class="${isUnclearRow ? 'bg-amber-50/90' : (rIdx % 2 === 0 ? 'bg-white' : 'bg-slate-50/50')} hover:bg-slate-100/70 transition">
+            ${headers.map((_, cIdx) => {
+              const val = vals[cIdx] ?? '';
+              const isGradeCell = (cIdx === 3 || cIdx === headers.length - 1);
+              const isUnclearGrade = isGradeCell && (val === 'غير واضح' || val === '' || isUnclearRow);
+              
+              if (isGradeCell && isUnclearGrade) {
+                return `
+                  <td class="p-1 border border-slate-300 bg-amber-100/80">
+                    <input type="text" value="${escapeHtml(val)}" 
+                      placeholder="⚠️ أدخل النقطة"
+                      onfocus="if (this.value==='غير واضح') this.value='';"
+                      oninput="ocrExtractedData.rows[${rIdx}].values[${cIdx}]=this.value; if(this.value.trim() && this.value.trim()!=='غير واضح'){ ocrExtractedData.rows[${rIdx}].needsReview=false; this.className='w-full bg-emerald-50 border border-emerald-400 font-bold text-center px-1 py-0.5 rounded text-xs'; }"
+                      class="w-full bg-amber-200/60 border-2 border-amber-400 font-bold text-amber-950 px-1 py-0.5 rounded outline-none text-center text-xs focus:bg-white focus:border-excel-600 focus:text-slate-900 shadow-sm" />
+                  </td>
+                `;
+              }
+
+              return `
+                <td class="p-1 border border-slate-300">
+                  <input type="text" value="${escapeHtml(val)}" onchange="if (!ocrExtractedData.rows[${rIdx}].values) ocrExtractedData.rows[${rIdx}].values=[]; ocrExtractedData.rows[${rIdx}].values[${cIdx}]=this.value" class="w-full bg-transparent px-1 py-0.5 outline-none ${cIdx === 1 ? 'text-right' : 'text-center'} text-xs" />
+                </td>
+              `;
+            }).join('')}
           </tr>
         `;
       }).join('');
@@ -4214,15 +4297,16 @@
           }
 
           if (bestRow > 0) {
+            const cleanGrade = (scannedGrade === 'غير واضح' || scannedGrade === 'غير مفهومة' || scannedGrade === '؟' || scannedGrade === '?') ? '' : scannedGrade;
             if (!sheet.cells[`${bestRow}:${targetCol}`]) sheet.cells[`${bestRow}:${targetCol}`] = {};
-            sheet.cells[`${bestRow}:${targetCol}`].raw = scannedGrade;
-            matchedCount++;
+            sheet.cells[`${bestRow}:${targetCol}`].raw = cleanGrade;
+            if (cleanGrade !== '') matchedCount++;
           }
         });
 
         saveWorkbook();
         renderAll();
-        showToast(`تم رصد ودمج ${matchedCount} نقطة بنجاح وبدون أي انزياح`);
+        showToast(`تم رصد ودمج ${matchedCount} نقطة بنجاح مع تثبيت كل سطر بدقة متناهية دون أي انزياح`);
       } else {
         const sheet = getActiveSheet();
         const startR = findLastStudentRow(sheet) + 1;
@@ -4846,9 +4930,11 @@
           parts.push({
             text: `استمع إلى التسجيل الصوتي للأستاذ باللغة العربية/الجزائرية واستخرج قائمة أسماء التلاميذ ونقاطهم بدقة.
             قائمة التلاميذ المسجلين في القسم: ${JSON.stringify(registeredStudents.map(s => s.name))}
-            قواعد:
+            قواعد صارمة لمنع خلط وانزياح النقاط:
             - حوّل الكسور المنطوقة مثل "ونصف" إلى .5 و"وربع" إلى .25 و"غير ربع" إلى -0.25.
-            - طابق كل اسم منطوق مع أقرب تلميذ مسجل في القائمة أعلاه.`
+            - طابق كل اسم منطوق مع أقرب تلميذ مسجل في القائمة أعلاه.
+            - كل نقطة يجب أن ترتبط حصراً بالتلميذ الذي نُطقت بعد اسمه مباشرة.
+            - إذا ذُكر اسم تلميذ ولم تُفهم نقطته أو لم تُنطق، اكتب في النقطة "غير واضح" ولا تنقل له أبداً نقطة التلميذ الذي بعده!`
           });
           parts.push({ inlineData: { mimeType: 'audio/wav', data: audioBase64 } });
         } else {
@@ -4856,9 +4942,11 @@
             text: `حلل هذا النص الصوتي للأستاذ وحوله إلى قائمة أسماء تلاميذ ونقاطهم.
             النص: "${transcript}"
             قائمة التلاميذ المسجلين في القسم: ${JSON.stringify(registeredStudents.map(s => s.name))}
-            قواعد:
+            قواعد صارمة لمنع خلط وانزياح النقاط:
             - حوّل الكسور المنطوقة مثل "ونصف" إلى .5 و"وربع" إلى .25 و"غير ربع" إلى -0.25.
-            - طابق كل اسم منطوق مع أقرب تلميذ مسجل في القائمة أعلاه.`
+            - طابق كل اسم منطوق مع أقرب تلميذ مسجل في القائمة أعلاه.
+            - كل نقطة يجب أن ترتبط حصراً بالتلميذ الذي نُطقت بعد اسمه مباشرة.
+            - إذا ذُكر اسم تلميذ ولم تُفهم نقطته أو لم تُنطق، اكتب في النقطة "غير واضح" ولا تنقل له أبداً نقطة التلميذ الذي بعده!`
           });
         }
 
