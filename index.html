@@ -1443,6 +1443,70 @@
     </div>
   </div>
 
+  <!-- 6. نافذة خيارات حفظ وتخزين الملف -->
+  <div id="save-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-3 select-none">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-150 border border-slate-200">
+      <div class="bg-gradient-to-r from-excel-800 to-emerald-700 text-white p-4 flex items-center justify-between shadow-sm">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center">
+            <i data-lucide="folder-down" class="w-5 h-5 text-amber-300"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-sm leading-tight">خيارات تخزين وحفظ الملف</h3>
+            <p class="text-[11px] text-emerald-100">حدد طريقة ومكان حفظ ملف النقاط</p>
+          </div>
+        </div>
+        <button onclick="closeModal('save-modal')" class="p-1.5 hover:bg-white/20 rounded-lg transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-4 space-y-4 text-xs text-slate-700">
+        <div class="bg-slate-50 p-3 rounded-2xl border border-slate-200 space-y-1.5">
+          <label class="block font-bold text-slate-800 text-xs">اسم ملف Excel:</label>
+          <input type="text" id="save-filename-input" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-excel-600 focus:ring-1 focus:ring-excel-600 shadow-sm" dir="ltr" />
+        </div>
+
+        <div class="space-y-2">
+          <!-- خيار 1: تحديد المجلد يدوياً -->
+          <button onclick="executeSaveFile('picker')" class="w-full p-3 rounded-2xl bg-gradient-to-r from-excel-600 to-emerald-600 hover:from-excel-700 hover:to-emerald-700 text-white font-bold flex items-center gap-3 shadow-md hover:shadow-lg active:scale-98 transition text-right">
+            <div class="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
+              <i data-lucide="folder-tree" class="w-5 h-5 text-amber-300"></i>
+            </div>
+            <div class="flex-1">
+              <div class="font-bold text-sm leading-tight">تحديد مجلد الحفظ في الهاتف</div>
+              <div class="text-[11px] text-emerald-100 font-normal mt-0.5">اختيار أي مجلد مخصص في الهاتف أو بطاقة الذاكرة الخارجية أو Drive</div>
+            </div>
+          </button>
+
+          <!-- خيار 2: الحفظ التلقائي السريع في التنزيلات -->
+          <button onclick="executeSaveFile('downloads')" class="w-full p-3 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 font-bold flex items-center gap-3 active:scale-98 transition text-right">
+            <div class="w-10 h-10 rounded-xl bg-slate-200/80 flex items-center justify-center shrink-0 text-slate-600">
+              <i data-lucide="download" class="w-5 h-5"></i>
+            </div>
+            <div class="flex-1">
+              <div class="font-bold text-xs sm:text-sm text-slate-800 leading-tight">حفظ مباشر في مجلد التنزيلات (Downloads)</div>
+              <div class="text-[11px] text-slate-500 font-normal mt-0.5">تخزين فوري تلقائي في المجلد الافتراضي للهاتف بنقرة واحدة</div>
+            </div>
+          </button>
+
+          <!-- خيار 3: مشاركة الملف مباشرة -->
+          <button onclick="executeSaveFile('share')" class="w-full p-2.5 rounded-2xl bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-900 font-bold flex items-center gap-3 active:scale-98 transition text-right">
+            <div class="w-9 h-9 rounded-xl bg-blue-200/80 flex items-center justify-center shrink-0 text-blue-700">
+              <i data-lucide="share-2" class="w-4 h-4"></i>
+            </div>
+            <div class="flex-1">
+              <div class="font-bold text-xs leading-tight">مشاركة أو إرسال الملف مباشرة</div>
+              <div class="text-[11px] text-blue-600 font-normal mt-0.5">إرسال عبر واتساب، تيليجرام، أو حفظ مباشرة في Google Drive</div>
+            </div>
+          </button>
+        </div>
+
+        <div class="flex justify-end pt-2 border-t border-slate-100">
+          <button onclick="closeModal('save-modal')" class="px-4 py-1.5 rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-600 font-medium transition">إلغاء</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- إشعار Toast عائم (بديل alert) -->
   <div id="toast-container" class="fixed bottom-12 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 pointer-events-none"></div>
@@ -5078,81 +5142,138 @@
     /*************************************************************************
      * 12. تصدير واستيراد ملفات Excel الحقيقية (.xlsx و .csv)
      *************************************************************************/
-    async function saveFileToPhone() {
+    function buildFullWorkbook() {
+      const wb = XLSX.utils.book_new();
+      wb.Workbook = { Views: [{ RTL: true }] };
+      const usedNames = new Set();
+
+      workbook.sheets.forEach(sheet => {
+        const wsData = [];
+        const lastRow = Math.max(findLastStudentRow(sheet), 15);
+        for (let r = 0; r <= lastRow; r++) {
+          const rowArr = [];
+          let hasData = false;
+          for (let c = 0; c < sheet.cols; c++) {
+            const cell = sheet.cells ? sheet.cells[`${r}:${c}`] : null;
+            const raw = cell && cell.raw !== undefined ? cell.raw : '';
+            if (raw !== '' && raw !== null && raw !== undefined) hasData = true;
+            if (typeof raw === 'string' && raw.startsWith('=')) {
+              const ev = evaluateCell(sheet, r, c);
+              rowArr.push({ t: typeof ev === 'number' ? 'n' : 's', v: ev, f: raw.slice(1) });
+            } else {
+              const num = Number(raw);
+              if (raw !== '' && !isNaN(num)) {
+                rowArr.push({ t: 'n', v: num });
+              } else {
+                rowArr.push({ t: 's', v: String(raw ?? '') });
+              }
+            }
+          }
+          if (hasData || r <= 15) wsData.push(rowArr);
+        }
+
+        const ws = XLSX.utils.aoa_to_sheet(wsData);
+        ws['!views'] = [{ rightToLeft: (sheet.dir || 'rtl') === 'rtl' }];
+        if (sheet.colWidths) {
+          ws['!cols'] = Array.from({ length: sheet.cols }, (_, c) => ({
+            wpx: sheet.colWidths[c] || 95
+          }));
+        }
+
+        let baseName = sheet.name.replace(/[\/?*[\]:]/g, '_').slice(0, 31) || 'Sheet';
+        let uniqueName = baseName;
+        let suffix = 2;
+        while (usedNames.has(uniqueName)) {
+          const sufStr = `_${suffix++}`;
+          uniqueName = baseName.slice(0, 31 - sufStr.length) + sufStr;
+        }
+        usedNames.add(uniqueName);
+        XLSX.utils.book_append_sheet(wb, ws, uniqueName);
+      });
+      return wb;
+    }
+
+    function saveFileToPhone() {
       if (typeof XLSX === 'undefined') {
         showToast('جاري تجهيز محرك الملفات، يرجى المحاولة بعد لحظة', 'error');
         return;
       }
+      const activeSheet = getActiveSheet();
+      const sheetName = (activeSheet && activeSheet.name) ? activeSheet.name.replace(/[\/?*[\]:]/g, '_') : 'جدول_النقاط';
+      const dateStr = new Date().toISOString().slice(0, 10);
+      const suggestedFileName = `${sheetName}_${dateStr}.xlsx`;
+
+      const input = document.getElementById('save-filename-input');
+      if (input) input.value = suggestedFileName;
+      openModal('save-modal');
+    }
+
+    async function executeSaveFile(mode) {
+      closeModal('save-modal');
+      const input = document.getElementById('save-filename-input');
+      let fileName = (input ? input.value.trim() : '') || 'جدول_النقاط.xlsx';
+      if (!fileName.toLowerCase().endsWith('.xlsx')) fileName += '.xlsx';
+
+      const mimeType = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
       try {
-        const activeSheet = getActiveSheet();
-        const sheetName = (activeSheet && activeSheet.name) ? activeSheet.name.replace(/[\/?*[\]:]/g, '_') : 'جدول_النقاط';
-        const dateStr = new Date().toISOString().slice(0, 10);
-        const suggestedFileName = `${sheetName}_${dateStr}.xlsx`;
+        const wb = buildFullWorkbook();
 
-        // بناء مصنف Excel الكامل بكافة الأوراق والمعادلات
-        const wb = XLSX.utils.book_new();
-        wb.Workbook = { Views: [{ RTL: true }] };
-        const usedNames = new Set();
-
-        workbook.sheets.forEach(sheet => {
-          const wsData = [];
-          const lastRow = Math.max(findLastStudentRow(sheet), 15);
-          for (let r = 0; r <= lastRow; r++) {
-            const rowArr = [];
-            let hasData = false;
-            for (let c = 0; c < sheet.cols; c++) {
-              const cell = sheet.cells ? sheet.cells[`${r}:${c}`] : null;
-              const raw = cell && cell.raw !== undefined ? cell.raw : '';
-              if (raw !== '' && raw !== null && raw !== undefined) hasData = true;
-              if (typeof raw === 'string' && raw.startsWith('=')) {
-                const ev = evaluateCell(sheet, r, c);
-                rowArr.push({ t: typeof ev === 'number' ? 'n' : 's', v: ev, f: raw.slice(1) });
-              } else {
-                const num = Number(raw);
-                if (raw !== '' && !isNaN(num)) {
-                  rowArr.push({ t: 'n', v: num });
-                } else {
-                  rowArr.push({ t: 's', v: String(raw ?? '') });
-                }
-              }
-            }
-            if (hasData || r <= 15) wsData.push(rowArr);
+        if (mode === 'share') {
+          const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+          const blob = new Blob([wbout], { type: mimeType });
+          const file = new File([blob], fileName, { type: mimeType });
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            await navigator.share({
+              files: [file],
+              title: fileName,
+              text: 'ملف نقاط وتلاميذ - دفتر التنقيط الرقمي للأستاذ'
+            });
+            showToast('تمت مشاركة الملف بنجاح');
+            return;
           }
-
-          const ws = XLSX.utils.aoa_to_sheet(wsData);
-          ws['!views'] = [{ rightToLeft: (sheet.dir || 'rtl') === 'rtl' }];
-          if (sheet.colWidths) {
-            ws['!cols'] = Array.from({ length: sheet.cols }, (_, c) => ({
-              wpx: sheet.colWidths[c] || 95
-            }));
-          }
-
-          let baseName = sheet.name.replace(/[\/?*[\]:]/g, '_').slice(0, 31) || 'Sheet';
-          let uniqueName = baseName;
-          let suffix = 2;
-          while (usedNames.has(uniqueName)) {
-            const sufStr = `_${suffix++}`;
-            uniqueName = baseName.slice(0, 31 - sufStr.length) + sufStr;
-          }
-          usedNames.add(uniqueName);
-          XLSX.utils.book_append_sheet(wb, ws, uniqueName);
-        });
-
-        // 1. إذا كان التطبيق يعمل داخل تطبيق أندرويد المستقل (Native Android Interface)
-        if (window.Android && typeof window.Android.saveFile === 'function') {
-          const base64 = XLSX.write(wb, { bookType: 'xlsx', type: 'base64' });
-          window.Android.saveFile(base64, suggestedFileName, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-          showToast('تم تخزين الملف في مجلد التنزيلات (Downloads) بالهاتف بنجاح 📁', 'success');
-          return;
         }
 
-        // 2. التنزيل المباشر الموثوق بنقرة واحدة عبر محرك XLSX المعتمد
-        XLSX.writeFile(wb, suggestedFileName);
-        showToast('تم تخزين الملف في الهاتف بنجاح 📁', 'success');
+        // 1. إذا كان التطبيق يعمل داخل تطبيق أندرويد المستقل
+        if (window.Android) {
+          const base64 = XLSX.write(wb, { bookType: 'xlsx', type: 'base64' });
+          if (mode === 'picker' && typeof window.Android.saveFileWithPicker === 'function') {
+            window.Android.saveFileWithPicker(base64, fileName, mimeType);
+            return;
+          }
+          if (typeof window.Android.saveFile === 'function') {
+            window.Android.saveFile(base64, fileName, mimeType);
+            return;
+          }
+        }
+
+        // 2. إذا كان متصفح ويب يدعم File System Access API (اختيار مكان الحفظ)
+        if (mode === 'picker' && window.showSaveFilePicker) {
+          try {
+            const handle = await window.showSaveFilePicker({
+              suggestedName: fileName,
+              types: [{
+                description: 'Excel Spreadsheet',
+                accept: { [mimeType]: ['.xlsx'] }
+              }]
+            });
+            const writable = await handle.createWritable();
+            const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+            await writable.write(wbout);
+            await writable.close();
+            showToast('تم حفظ الملف في المكان المختار بنجاح 📁', 'success');
+            return;
+          } catch (err) {
+            if (err && err.name === 'AbortError') return; // User canceled picker
+          }
+        }
+
+        // 3. التنزيل العادي الافتراضي
+        XLSX.writeFile(wb, fileName);
+        showToast('تم تخزين الملف في مجلد التنزيلات (Downloads) بنجاح 📁', 'success');
       } catch (e) {
         console.error('Error saving file:', e);
-        showToast('حدث خطأ أثناء تخزين الملف: ' + (e.message || ''), 'error');
+        showToast('حدث خطأ أثناء حفظ الملف: ' + (e.message || ''), 'error');
       }
     }
 
