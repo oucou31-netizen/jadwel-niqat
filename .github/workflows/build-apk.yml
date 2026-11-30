@@ -89,8 +89,8 @@ jobs:
                   applicationId "dz.education.daftari"
                   minSdk 24
                   targetSdk 34
-                  versionCode 8
-                  versionName "1.0.7"
+                  versionCode 9
+                  versionName "1.0.8"
               }
               buildTypes {
                   release {
@@ -469,8 +469,8 @@ jobs:
         uses: softprops/action-gh-release@v2
         if: github.ref == 'refs/heads/main'
         with:
-          tag_name: v1.0.7
-          name: "دفتر التنقيط الرقمي للأستاذ - تطبيق أندرويد المستقل v1.0.7 (قراءة فورية عالية السرعة)"
+          tag_name: v1.0.8
+          name: "دفتر التنقيط الرقمي للأستاذ - تطبيق أندرويد المستقل v1.0.8 (دقة كاملة ومطابقة النقاط)"
           body: |
             ### 📱 تطبيق أندرويد المستقل بالكامل (Standalone APK)
             تطبيق **«دفتر التنقيط الرقمي للأستاذ»** مهيأ للعمل بشكل مستقل 100% وبدون إنترنت على هواتف أندرويد.
