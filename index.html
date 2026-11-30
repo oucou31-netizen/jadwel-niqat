@@ -3522,7 +3522,7 @@
       startOcrCamera();
     }
 
-    function compressImageFile(file, maxDim = 1600, quality = 0.85) {
+    function compressImageFile(file, maxDim = 2048, quality = 0.92) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = (e) => {
@@ -3558,7 +3558,7 @@
       const video = document.getElementById('ocr-video');
       let width = video.videoWidth || 1280;
       let height = video.videoHeight || 720;
-      const maxDim = 1600;
+      const maxDim = 2048;
       if (width > maxDim || height > maxDim) {
         if (width > height) {
           height = Math.round((height * maxDim) / width);
@@ -3573,7 +3573,7 @@
       canvas.height = height;
       const ctx = canvas.getContext('2d');
       ctx.drawImage(video, 0, 0, width, height);
-      ocrImageBase64 = canvas.toDataURL('image/jpeg', 0.85);
+      ocrImageBase64 = canvas.toDataURL('image/jpeg', 0.92);
       stopOcrCamera();
       showOcrImagePreview();
     }
@@ -3583,7 +3583,7 @@
       if (!file) return;
       stopOcrCamera();
       try {
-        ocrImageBase64 = await compressImageFile(file, 1600, 0.85);
+        ocrImageBase64 = await compressImageFile(file, 2048, 0.92);
       } catch (err) {
         const reader = new FileReader();
         reader.onload = () => {
@@ -3878,21 +3878,24 @@
         const base64Data = ocrImageBase64.split(',')[1];
         const mimeType = ocrImageBase64.split(';')[0].split(':')[1] || 'image/jpeg';
 
-        const prompt = `أنت مساعد ذكي مخصص للأساتذة في الجزائر لقراءة جداول ورصد أوراق التنقيط وعلامات التلاميذ.
-المطلوب منك: قراءة كل سطر في جدول الورقة المصورة واستخراج أرقام التلاميذ وألقابهم وأسماءهم ونقاطهم بدقة كاملة 100%.
-قواعد إجبارية:
-1. اقرأ جميع الصفوف والأسطر التي تحتوي على تلاميذ واكتب كل تلميذ في سطر مستقل.
-2. لكل تلميذ استخرج:
-   - الرقم (1، 2، 3...).
-   - اللقب والاسم الكامل كما هو مكتوب في الورقة.
-   - نقاط التقويم أو الفرض أو الاختبار أو الملاحظات المقابلة له.
-3. اكتب الأرقام والنقاط بصيغة عشرية عادية بنقطة (مثال: 14.5). وإذا كان التلميذ غائباً ضع "غ".
-4. يجب أن يكون الناتج بتنسيق JSON حصراً كالتالي:
+        const prompt = `أنت مساعد خبير متمرس في التدقيق وقراءة أوراق ودفاتر التنقيط للأساتذة في الجزائر.
+الورقة المصورة تحتوي على جدول تنقيط رسمي لتلاميذ مرتبين تسلسلياً بالأرقام (1، 2، 3...).
+المطلوب بدقة متناهية:
+اقرأ كل سطر أفقي على حدة بدون أي استعجال وبدون أي تخطي أو انزياح للنقاط بين الأسطر.
+لكل سطر بالترتيب من الرقم 1 إلى آخر تلميذ في الورقة:
+1. "الرقم": الرقم التسلسلي للتلميذ (1، 2، 3...).
+2. "اللقب والاسم": الاسم واللقب كما هو مكتوب في نفس السطر.
+3. "ملاحظة": أي إشارة تقويم في العمود الوسطي مثل (+) أو (-) أو (-2) إن وجدت، وإلا "".
+4. "النقطة": العلامة الرقمية المقابلة لهذا التلميذ في نفس السطر الأفقي تماماً (مثل 04, 13.5, 16, 16.5...).
+   * تحذير صارم: إذا كانت خانة النقطة فارغة للتلميذ، اترك "النقطة" فارغة "" ولا تنقل له نقطة السطر التالي أبداً!
+   * إذا كان التلميذ غائباً اكتب "غ".
+
+أخرج مصفوفة JSON حصراً:
 {
-  "headers": ["الرقم", "اللقب والاسم", "التقويم", "الفرض", "الاختبار"],
+  "headers": ["الرقم", "اللقب والاسم", "ملاحظة", "النقطة"],
   "rows": [
-    ["1", "اللقب والاسم الكامل", "14.5", "15", "16"],
-    ["2", "اللقب والاسم الكامل", "12", "11", "13"]
+    ["1", "الاسم واللقب", "", "14.5"],
+    ["2", "الاسم واللقب", "-2", ""]
   ]
 }`;
 
@@ -3905,7 +3908,8 @@
             ]
           }],
           generationConfig: {
-            responseMimeType: "application/json"
+            responseMimeType: "application/json",
+            temperature: 0.1
           }
         };
 
@@ -3920,7 +3924,7 @@
         } catch (errProxy) {
           console.warn('Cloudflare proxy error, trying direct API...', errProxy);
           // 2. خطة بديلة احتياطية في حال تعثر الخادم الوسيط
-          const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
+          const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
           response = await fetchWithRetry(apiUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -3966,8 +3970,25 @@
       }
     }
 
+    function findRowGrade(rObj, headers) {
+      const vals = Array.isArray(rObj.values) ? rObj.values : (Array.isArray(rObj) ? rObj : []);
+      let targetIdx = (headers || []).findIndex(h => /نقطة|علامة|note/i.test(h));
+      if (targetIdx >= 0 && vals[targetIdx] !== undefined && String(vals[targetIdx]).trim() !== '') {
+        return String(vals[targetIdx]).trim();
+      }
+      for (let c = vals.length - 1; c >= 2; c--) {
+        const v = String(vals[c] ?? '').trim();
+        if (v !== '' && (/^[\d.,]+$/.test(v) || v === 'غ')) return v;
+      }
+      for (let c = 2; c < vals.length; c++) {
+        const v = String(vals[c] ?? '').trim();
+        if (v !== '' && v !== '+' && v !== '-') return v;
+      }
+      return '';
+    }
+
     function normalizeOcrData(data) {
-      let headers = ['الرقم', 'اللقب والاسم', 'التقويم', 'الفرض', 'الاختبار'];
+      let headers = ['الرقم', 'اللقب والاسم', 'ملاحظة', 'النقطة'];
       let rows = [];
 
       if (!data) return { headers, rows };
@@ -4009,7 +4030,7 @@
       if (rows.length > 0) {
         const maxLen = Math.max(...rows.map(r => r.values.length));
         while (headers.length < maxLen) {
-          headers.push(`نقطة ${headers.length - 1}`);
+          headers.push(`خانة ${headers.length + 1}`);
         }
       }
 
@@ -4025,7 +4046,7 @@
       const thead = document.getElementById('ocr-review-thead');
       const tbody = document.getElementById('ocr-review-tbody');
 
-      const headers = ocrExtractedData.headers || ['الرقم', 'اللقب والاسم', 'النقطة'];
+      const headers = ocrExtractedData.headers || ['الرقم', 'اللقب والاسم', 'ملاحظة', 'النقطة'];
       thead.innerHTML = headers.map((h, i) => `
         <th class="p-1.5 border border-slate-300">
           <input type="text" value="${escapeHtml(h)}" onchange="ocrExtractedData.headers[${i}]=this.value" class="w-full bg-transparent font-bold text-center outline-none" />
@@ -4061,7 +4082,7 @@
       if (mode === 'new_sheet') {
         const newSheet = createDemoSheet('ورقة ممسوحة ' + (workbook.sheets.length + 1));
         newSheet.cells = {};
-        newSheet.rows = Math.max(30, rows.length + 10);
+        newSheet.rows = Math.max(35, rows.length + 10);
         newSheet.cols = Math.max(8, headers.length + 2);
 
         headers.forEach((h, c) => {
@@ -4082,28 +4103,50 @@
 
         let nameIdx = headers.findIndex(h => h.includes('اسم') || h.includes('لقب') || h.toLowerCase().includes('nom'));
         if (nameIdx < 0) nameIdx = headers.length > 1 ? 1 : 0;
-        const gradeIdx = headers.length - 1;
 
         const targetCol = selection.startCol > 1 ? selection.startCol : 3;
         sheet.cells[`0:${targetCol}`] = {
-          raw: headers[gradeIdx] || 'نقطة ممسوحة',
+          raw: 'نقطة ممسوحة',
           style: { bold: true, bg: '#107c41', color: '#ffffff', align: 'center' }
         };
 
         let matchedCount = 0;
-        rows.forEach(rObj => {
-          const scannedName = rObj.values[nameIdx] || '';
-          const scannedGrade = rObj.values[gradeIdx] || '';
+        rows.forEach((rObj, rIdx) => {
+          const vals = Array.isArray(rObj.values) ? rObj.values : (Array.isArray(rObj) ? rObj : []);
+          const scannedNum = parseInt(vals[0], 10);
+          const scannedName = vals[nameIdx] || '';
+          const scannedGrade = findRowGrade(rObj, headers);
+
           let bestRow = -1;
           let bestScore = 0.55;
 
-          for (let r = 1; r <= lastRow; r++) {
-            const existingName = String(evaluateCell(sheet, r, 1));
-            const score = arabicNameSimilarity(scannedName, existingName);
-            if (score > bestScore) {
-              bestScore = score;
-              bestRow = r;
+          // أولوية 1: مطابقة رقم التلميذ المسجل في الورقة مع رقم السطر المقابل في الجدول
+          if (!isNaN(scannedNum) && scannedNum >= 1 && scannedNum <= lastRow) {
+            const rowNum = parseInt(evaluateCell(sheet, scannedNum, 0), 10);
+            const existingName = String(evaluateCell(sheet, scannedNum, 1) || '');
+            if (rowNum === scannedNum || !rowNum) {
+              const score = arabicNameSimilarity(scannedName, existingName);
+              if (score >= 0.3 || !existingName.trim()) {
+                bestRow = scannedNum;
+              }
             }
+          }
+
+          // أولوية 2: مطابقة الاسم الذكية عبر كامل قائمة التلاميذ
+          if (bestRow < 0) {
+            for (let r = 1; r <= lastRow; r++) {
+              const existingName = String(evaluateCell(sheet, r, 1) || '');
+              const score = arabicNameSimilarity(scannedName, existingName);
+              if (score > bestScore) {
+                bestScore = score;
+                bestRow = r;
+              }
+            }
+          }
+
+          // أولوية 3: الترتيب التسلسلي المباشر (التلميذ i يوضع في السطر i)
+          if (bestRow < 0 && !isNaN(scannedNum) && scannedNum >= 1 && scannedNum <= lastRow) {
+            bestRow = scannedNum;
           }
 
           if (bestRow > 0) {
@@ -4115,7 +4158,7 @@
 
         saveWorkbook();
         renderAll();
-        showToast(`تم دمج ${matchedCount} نقطة بنجاح عبر مطابقة الأسماء العربية`);
+        showToast(`تم رصد ودمج ${matchedCount} نقطة بنجاح وبدون أي انزياح`);
       } else {
         const sheet = getActiveSheet();
         const startR = findLastStudentRow(sheet) + 1;
