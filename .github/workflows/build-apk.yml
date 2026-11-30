@@ -40,6 +40,21 @@ jobs:
           mkdir -p android/app/src/main/res/values
           mkdir -p android/app/src/main/assets/www
 
+          # Ensure permanent release keystore exists for seamless updates
+          if [ ! -f android/daftari-release.jks ]; then
+            echo "Generating permanent release keystore..."
+            keytool -genkeypair -alias daftari -keyalg RSA -keysize 2048 -validity 10000 \
+              -keystore android/daftari-release.jks \
+              -storepass "DaftariSign2026@" -keypass "DaftariSign2026@" \
+              -dname "CN=Daftari, OU=Education, O=JadwelNiqat, L=Algiers, ST=Algiers, C=DZ"
+            
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git add android/daftari-release.jks
+            git commit -m "chore: persist permanent release keystore [skip ci]" || true
+            git push origin main || true
+          fi
+
           # 0. gradle.properties
           cat << 'EOF' > android/gradle.properties
           android.useAndroidX=true
@@ -89,16 +104,24 @@ jobs:
                   applicationId "dz.education.daftari"
                   minSdk 24
                   targetSdk 34
-                  versionCode 10
-                  versionName "1.0.9"
+                  versionCode 11
+                  versionName "1.0.10"
+              }
+              signingConfigs {
+                  release {
+                      storeFile file("../daftari-release.jks")
+                      storePassword "DaftariSign2026@"
+                      keyAlias "daftari"
+                      keyPassword "DaftariSign2026@"
+                  }
               }
               buildTypes {
                   release {
                       minifyEnabled false
-                      signingConfig signingConfigs.debug
+                      signingConfig signingConfigs.release
                   }
                   debug {
-                      signingConfig signingConfigs.debug
+                      signingConfig signingConfigs.release
                   }
               }
               compileOptions {
@@ -204,8 +227,6 @@ jobs:
           import androidx.appcompat.app.AppCompatActivity;
           import androidx.core.app.ActivityCompat;
           import androidx.core.content.ContextCompat;
-          import java.util.ArrayList;
-          import java.util.List;
           import java.io.File;
           import java.io.FileOutputStream;
           import java.io.OutputStream;
@@ -213,9 +234,11 @@ jobs:
           public class MainActivity extends AppCompatActivity {
               private static final int PERMISSION_REQUEST_CODE = 1001;
               private static final int FILE_CHOOSER_REQUEST_CODE = 1002;
+              private static final int CREATE_DOCUMENT_REQUEST_CODE = 1003;
               private WebView webView;
               private ValueCallback<Uri[]> uploadMessage;
               private PermissionRequest pendingPermissionRequest;
+              private byte[] pendingSaveBytes;
 
               @Override
               protected void onCreate(Bundle savedInstanceState) {
@@ -259,36 +282,11 @@ jobs:
 
                   webView.setWebChromeClient(new WebChromeClient() {
                       @Override
-                      public void onPermissionRequest(final PermissionRequest request) {
-                          runOnUiThread(() -> {
-                              if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                                  pendingPermissionRequest = request;
-                                  List<String> needed = new ArrayList<>();
-                                  for (String r : request.getResources()) {
-                                      if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r)) {
-                                          if (ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-                                              needed.add(Manifest.permission.RECORD_AUDIO);
-                                          }
-                                      }
-                                      if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r)) {
-                                          if (ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
-                                              needed.add(Manifest.permission.CAMERA);
-                                          }
-                                      }
-                                  }
-                                  if (needed.isEmpty()) {
-                                      request.grant(request.getResources());
-                                      pendingPermissionRequest = null;
-                                  } else {
-                                      ActivityCompat.requestPermissions(MainActivity.this, needed.toArray(new String[0]), PERMISSION_REQUEST_CODE);
-                                  }
-                              }
-                          });
-                      }
-
-                      @Override
                       public boolean onShowFileChooser(WebView webView, ValueCallback<Uri[]> filePathCallback, FileChooserParams fileChooserParams) {
-                          if (uploadMessage != null) uploadMessage.onReceiveValue(null);
+                          if (uploadMessage != null) {
+                              uploadMessage.onReceiveValue(null);
+                              uploadMessage = null;
+                          }
                           uploadMessage = filePathCallback;
                           Intent intent = fileChooserParams.createIntent();
                           try {
@@ -298,6 +296,20 @@ jobs:
                               return false;
                           }
                           return true;
+                      }
+
+                      @Override
+                      public void onPermissionRequest(final PermissionRequest request) {
+                          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                              pendingPermissionRequest = request;
+                              boolean hasAudio = ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+                              if (hasAudio) {
+                                  request.grant(request.getResources());
+                                  pendingPermissionRequest = null;
+                              } else {
+                                  ActivityCompat.requestPermissions(MainActivity.this, new String[]{Manifest.permission.RECORD_AUDIO}, PERMISSION_REQUEST_CODE);
+                              }
+                          }
                       }
                   });
               }
@@ -344,38 +356,34 @@ jobs:
                           runOnUiThread(() -> Toast.makeText(context, "خطأ في حفظ الملف: " + e.getMessage(), Toast.LENGTH_SHORT).show());
                       }
                   }
+
+                  @JavascriptInterface
+                  public void saveFileWithPicker(String base64Data, String fileName, String mimeType) {
+                      try {
+                          pendingSaveBytes = Base64.decode(base64Data, Base64.DEFAULT);
+                          Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                          intent.addCategory(Intent.CATEGORY_OPENABLE);
+                          intent.setType(mimeType != null && !mimeType.isEmpty() ? mimeType : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+                          intent.putExtra(Intent.EXTRA_TITLE, fileName);
+                          startActivityForResult(intent, CREATE_DOCUMENT_REQUEST_CODE);
+                      } catch (Exception e) {
+                          saveFile(base64Data, fileName, mimeType);
+                      }
+                  }
               }
 
               private void requestAppPermissions() {
-                  List<String> list = new ArrayList<>();
                   if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-                      list.add(Manifest.permission.RECORD_AUDIO);
-                  }
-                  if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
-                      list.add(Manifest.permission.CAMERA);
-                  }
-                  if (!list.isEmpty()) {
-                      ActivityCompat.requestPermissions(this, list.toArray(new String[0]), PERMISSION_REQUEST_CODE);
+                      ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.RECORD_AUDIO}, PERMISSION_REQUEST_CODE);
                   }
               }
 
               @Override
               public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
                   super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-                  if (requestCode == PERMISSION_REQUEST_CODE) {
+                  if (requestCode == PERMISSION_REQUEST_CODE && grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
                       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP && pendingPermissionRequest != null) {
-                          boolean anyGranted = false;
-                          for (int res : grantResults) {
-                              if (res == PackageManager.PERMISSION_GRANTED) {
-                                  anyGranted = true;
-                                  break;
-                              }
-                          }
-                          if (anyGranted) {
-                              pendingPermissionRequest.grant(pendingPermissionRequest.getResources());
-                          } else {
-                              pendingPermissionRequest.deny();
-                          }
+                          pendingPermissionRequest.grant(pendingPermissionRequest.getResources());
                           pendingPermissionRequest = null;
                       }
                   }
@@ -401,6 +409,22 @@ jobs:
                       }
                       uploadMessage.onReceiveValue(results);
                       uploadMessage = null;
+                  } else if (requestCode == CREATE_DOCUMENT_REQUEST_CODE) {
+                      if (resultCode == RESULT_OK && data != null) {
+                          Uri uri = data.getData();
+                          if (uri != null && pendingSaveBytes != null) {
+                              try (OutputStream os = getContentResolver().openOutputStream(uri)) {
+                                  if (os != null) {
+                                      os.write(pendingSaveBytes);
+                                      os.flush();
+                                      Toast.makeText(this, "تم حفظ الملف بنجاح في المكان المختار 📁", Toast.LENGTH_LONG).show();
+                                  }
+                              } catch (Exception e) {
+                                  Toast.makeText(this, "خطأ في حفظ الملف: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                              }
+                          }
+                      }
+                      pendingSaveBytes = null;
                   }
               }
 
@@ -451,12 +475,12 @@ jobs:
       - name: Build Standalone APK
         run: |
           cd android
-          gradle assembleDebug --no-daemon
+          gradle assembleRelease --no-daemon
 
       - name: Prepare APK Output
         run: |
           mkdir -p apk-output
-          cp android/app/build/outputs/apk/debug/*.apk apk-output/daftari-digital-notebook.apk
+          cp android/app/build/outputs/apk/release/*.apk apk-output/daftari-digital-notebook.apk || cp android/app/build/outputs/apk/debug/*.apk apk-output/daftari-digital-notebook.apk
           ls -lh apk-output/daftari-digital-notebook.apk
 
       - name: Upload APK Artifact
@@ -469,8 +493,8 @@ jobs:
         uses: softprops/action-gh-release@v2
         if: github.ref == 'refs/heads/main'
         with:
-          tag_name: v1.0.9
-          name: "دفتر التنقيط الرقمي للأستاذ - تطبيق أندرويد المستقل v1.0.9 (الشعار الجديد المطور)"
+          tag_name: v1.0.10
+          name: "دفتر التنقيط الرقمي للأستاذ - تطبيق أندرويد المستقل v1.0.10 (خيار مجلد الحفظ والتحديث المباشر)"
           body: |
             ### 📱 تطبيق أندرويد المستقل بالكامل (Standalone APK)
             تطبيق **«دفتر التنقيط الرقمي للأستاذ»** مهيأ للعمل بشكل مستقل 100% وبدون إنترنت على هواتف أندرويد.
